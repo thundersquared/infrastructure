@@ -1,7 +1,7 @@
 ---
 services:
   freellmapi:
-    image: ghcr.io/tashfeenahmed/freellmapi:v0.16.53@sha256:7a306ace8b2d84bfdb0975268bedadd99b0ba16184917a7ffd4b5c5f700decf9 # yamllint disable-line rule:line-length
+    image: ghcr.io/tashfeenahmed/freellmapi:v0.16.54@sha256:d2d526f85f6dfd0f856dccdb222fe18ef467884e0ec17d04e2852697128d8f4e # yamllint disable-line rule:line-length
     restart: unless-stopped
     # Start as node directly: the image's entrypoint otherwise starts as root
     # and drops privileges with setpriv, which needs SETUID/SETGID.
