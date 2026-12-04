@@ -74,7 +74,7 @@ services:
   # three tags in step. The certificates are issued for the service names
   # sandbox-api and sandbox-runner-1, so do not rename these services.
   sandbox-certs:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-api:1.17.0@sha256:0c94af9268ae39733de2f384c2cd2b40b39f04ed2fbbcbb3db3894c23aba1f7e  # yamllint disable-line rule:line-length
+    image: ghcr.io/n8n-io/n8n-sandbox-service-api:1.18.0@sha256:5bb9a39d40c9652836600185033becb8e2f5f4f9c8bfa115cb6db68d01329382  # yamllint disable-line rule:line-length
     user: "0:0"
     restart: "no"
     cap_drop:
@@ -100,7 +100,7 @@ services:
       - sandbox_tls:/tls
 
   sandbox-api:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-api:1.17.0@sha256:0c94af9268ae39733de2f384c2cd2b40b39f04ed2fbbcbb3db3894c23aba1f7e  # yamllint disable-line rule:line-length
+    image: ghcr.io/n8n-io/n8n-sandbox-service-api:1.18.0@sha256:5bb9a39d40c9652836600185033becb8e2f5f4f9c8bfa115cb6db68d01329382  # yamllint disable-line rule:line-length
     restart: unless-stopped
     cap_drop:
       - ALL
@@ -135,7 +135,7 @@ services:
   # Privileged Docker-in-Docker: equivalent to root on the host. Never publish
   # its ports. Exempt from cap_drop/no-new-privileges (see CLAUDE.md).
   sandbox-runner-1:
-    image: ghcr.io/n8n-io/n8n-sandbox-service-runner-dind:1.17.0@sha256:529655d68d9adc072d12c3b0d45ed5b171af515f49a6400d8cfbb9ca4872c8ed  # yamllint disable-line rule:line-length
+    image: ghcr.io/n8n-io/n8n-sandbox-service-runner-dind:1.18.0@sha256:64c5231857bcf08e9b9adfc716c9f5a462ab1622fa540e5a3d5fded0b3fb71bf  # yamllint disable-line rule:line-length
     restart: unless-stopped
     privileged: true
     depends_on:
@@ -149,7 +149,7 @@ services:
       SANDBOX_RUNNER_HTTP_BASE_URL: https://sandbox-runner-1:8080
       SANDBOX_RUNNER_CONTROL_GRPC_LISTEN_ADDR: ":9091"
       SANDBOX_RUNNER_CONTROL_GRPC_ADVERTISE_ADDR: sandbox-runner-1:9091
-      SANDBOX_RUNNER_DOCKER_SANDBOX_IMAGE: ghcr.io/n8n-io/n8n-sandbox-service-sandbox:1.17.0@sha256:16ba27f1eaa95d7646f945c14b1cbec3e8046713c3818ea31244b6f23e453985  # yamllint disable-line rule:line-length
+      SANDBOX_RUNNER_DOCKER_SANDBOX_IMAGE: ghcr.io/n8n-io/n8n-sandbox-service-sandbox:1.18.0@sha256:29e8546edb5e3a1e879a58d7e80d8cfc5ea3039e49cca413d57150c20af85045  # yamllint disable-line rule:line-length
       SANDBOX_RUNNER_REGISTRATION_GRPC_CA_FILE: /tls/runner/ca.crt
       SANDBOX_RUNNER_REGISTRATION_GRPC_CERT_FILE: /tls/runner/grpc-client.crt
       SANDBOX_RUNNER_REGISTRATION_GRPC_KEY_FILE: /tls/runner/grpc-client.key
