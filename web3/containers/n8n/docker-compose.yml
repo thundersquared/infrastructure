@@ -33,7 +33,7 @@ services:
       - n8n
 
   n8n:
-    image: ghcr.io/thundersquared/n8n:3.4.2@sha256:cacc11313a85ae136b220d23da6e5e8ce341c58f43b2f218dae1e15826eeb624
+    image: ghcr.io/thundersquared/n8n:3.4.3@sha256:bc6eb5ec76b0111cd746206c30fd0de25950dea2a6946376628d4518e27be216
     restart: unless-stopped
     cap_drop:
       - ALL
@@ -53,7 +53,7 @@ services:
       - app-infra
 
   runner:
-    image: n8nio/runners:3.4.2@sha256:78678bc287ad6a8670a7dc3699247d58e565ce681c265212e8f3c203115528f8
+    image: n8nio/runners:3.4.3@sha256:93376b4c3c73bcf154d77cd141bacb67ed094069e64f35f36ecc90575e20cd70
     restart: unless-stopped
     cap_drop:
       - ALL
