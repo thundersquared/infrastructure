@@ -89,15 +89,18 @@ services:
     network_mode: none
     # Generates the mTLS material once (it skips when the volume already holds a
     # full set). Keys stay 0600: the API's are handed to its user, the runner
-    # reads its own as root.
+    # reads its own as root. On every start it also hands the API's keys and
+    # data volume to the image's sandbox-api user, whose UID has changed
+    # between releases (100 up to 1.17.0, 101 from 1.18.0).
     entrypoint: ["sh", "-c"]
     command:
       - >-
         bootstrap-mtls.sh --out-dir /tls --api-san sandbox-api
         --control-san-prefix sandbox-runner --runners 1 &&
-        chown -R sandbox-api:sandbox-api /tls/api
+        chown -R sandbox-api:sandbox-api /tls/api /var/lib/n8n-sandbox-api
     volumes:
       - sandbox_tls:/tls
+      - sandbox_api_data:/var/lib/n8n-sandbox-api
 
   sandbox-api:
     image: ghcr.io/n8n-io/n8n-sandbox-service-api:1.18.0@sha256:5bb9a39d40c9652836600185033becb8e2f5f4f9c8bfa115cb6db68d01329382  # yamllint disable-line rule:line-length
