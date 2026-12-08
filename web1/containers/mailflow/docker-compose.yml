@@ -4,7 +4,7 @@
 # terminated by the host reverse proxy), bundled Caddy profile dropped.
 services:
   frontend:
-    image: ghcr.io/maathimself/mailflow-frontend:4.5.2@sha256:60c959ad7b76ab8ea7b53f073caefc18a6d8f87345e31550ba72c59f36c7e335  # yamllint disable-line rule:line-length
+    image: ghcr.io/maathimself/mailflow-frontend:4.5.3@sha256:49f1919754a25a3c10ef625dcde102846bcaa978d07c9015e10d41940f09dd33  # yamllint disable-line rule:line-length
     container_name: mailflow-frontend
     restart: unless-stopped
     cap_drop:
@@ -44,7 +44,7 @@ services:
       - app-infra
 
   backend:
-    image: ghcr.io/maathimself/mailflow-backend:4.5.2@sha256:0b4c8c02204b770f0a38783eb576c739b17dcab3aab780dc5b03ea87e6a6b95f  # yamllint disable-line rule:line-length
+    image: ghcr.io/maathimself/mailflow-backend:4.5.3@sha256:07da3691f822b75986fa5fa011e6b8fca0512de7144ab590fe02304cc7948f70  # yamllint disable-line rule:line-length
     container_name: mailflow-backend
     restart: unless-stopped
     cap_drop:
