@@ -4,13 +4,26 @@
     path: "/opt/containers/{{ item.key }}/.env"
   register: env_stat
 
-- name: Restrict stack .env permissions
+- name: Find stack env files
+  ansible.builtin.find:
+    paths: "/opt/containers/{{ item.key }}"
+    patterns: [".env", ".env.*"]
+    excludes: ["*.example"]
+    hidden: true
+  register: env_files
+
+# The containers copy applies mode 0755 to every file, including secrets in
+# extra env files such as .env.db, when they exist next to the playbook.
+- name: Restrict stack env file permissions
   ansible.builtin.file:
-    path: "/opt/containers/{{ item.key }}/.env"
+    path: "{{ env_file.path }}"
     owner: root
     group: root
     mode: "0600"
-  when: item.value.env_file and env_stat.stat.exists
+  loop: "{{ env_files.files }}"
+  loop_control:
+    loop_var: env_file
+    label: "{{ env_file.path }}"
 
 - name: Deploy stack
   community.docker.docker_compose_v2:
