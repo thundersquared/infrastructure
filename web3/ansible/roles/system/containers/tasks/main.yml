@@ -16,6 +16,28 @@
     mode: "0755"
   notify: Restart containers
 
+# The copy above applies mode 0755 to every file, including env files that
+# exist next to the playbook, so restrict them before anything else can fail.
+- name: Find stack env files
+  ansible.builtin.find:
+    paths: /opt/containers
+    patterns: [".env", ".env.*"]
+    excludes: ["*.example"]
+    hidden: true
+    recurse: true
+    depth: 2
+  register: env_files
+
+- name: Restrict stack env file permissions
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ env_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: Create shared app-infra Docker network
   community.docker.docker_network:
     name: app-infra
