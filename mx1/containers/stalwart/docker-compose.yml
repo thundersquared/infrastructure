@@ -11,10 +11,42 @@ services:
       timeout: 5s
     volumes:
       - database:/var/lib/postgresql/data
+      # Temporary scratch disk, used as a tablespace while the 1.x copy needs the
+      # room on /data. create_host_path: false makes PostgreSQL fail to start
+      # when the disk is not mounted, instead of starting on an empty directory.
+      - type: bind
+        source: /mnt/stalwart-scratch/pg
+        target: /scratch/pg
+        bind:
+          create_host_path: false
     environment:
       POSTGRES_PASSWORD: ${PG_PASS:?database password required}
       POSTGRES_USER: ${PG_USER:-stalwart}
       POSTGRES_DB: ${PG_DB:-stalwart}
+    env_file:
+      - .env
+    networks:
+      - app-infra
+
+  # Target of the 0.16 -> 1.x migration: starts with an empty database that
+  # stalwart-migrate copies into. Stalwart 1.x runs on this instance.
+  postgres18:
+    image: docker.io/library/postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 5s
+    volumes:
+      - database18:/var/lib/postgresql
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASS:?database password required}
+      POSTGRES_USER: ${PG_USER:-stalwart}
+      POSTGRES_DB: ${PG_DB:-stalwart}
+      # PG18: version-specific PGDATA; volume mounts at /var/lib/postgresql
+      PGDATA: /var/lib/postgresql/18/docker
     env_file:
       - .env
     networks:
@@ -32,6 +64,27 @@ services:
     volumes:
       - ./keydb.conf:/etc/keydb/keydb.conf
       - keydb-data:/data
+    networks:
+      - app-infra
+
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      # Without a cap, indexing may use two thirds of the host's memory.
+      MEILI_MAX_INDEXING_MEMORY: 2Gb
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:7700/health || exit 1"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 5s
+    volumes:
+      - meilisearch-data:/meili_data
+    env_file:
+      - .env
     networks:
       - app-infra
 
@@ -67,8 +120,31 @@ services:
     networks:
       - app-infra
 
+  # One-off tool that copies the 0.16 store into the 1.x store. The profile
+  # keeps it out of `up`; run it with `docker compose run --rm migrate ...`.
+  migrate:
+    image: docker.io/stalwartlabs/stalwart-migrate:1.1.0@sha256:3093cbe5942719ab0280cc687e6c1d3ee85f1c85ab15a89ea03c41380763c7d4
+    profiles:
+      - migrate
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - stalwart-etc:/etc/stalwart:ro
+      - stalwart-var:/var/lib/stalwart
+      - stalwart-v1-etc:/etc/stalwart-v1
+      - stalwart-v1-var:/var/lib/stalwart-v1
+      - migrate-state:/var/lib/stalwart-migrate
+    env_file:
+      - .env
+    networks:
+      - app-infra
+
 volumes:
   database:
+    driver: local
+  database18:
     driver: local
   # 0.15 data (/opt/stalwart). No longer mounted; kept for rollback until the
   # upgrade cleanup removes it.
@@ -78,7 +154,15 @@ volumes:
     driver: local
   stalwart-var:
     driver: local
+  stalwart-v1-etc:
+    driver: local
+  stalwart-v1-var:
+    driver: local
+  migrate-state:
+    driver: local
   keydb-data:
+    driver: local
+  meilisearch-data:
     driver: local
 
 networks:
