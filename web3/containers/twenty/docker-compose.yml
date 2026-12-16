@@ -31,7 +31,7 @@ services:
       - twenty
 
   server:
-    image: ghcr.io/thundersquared/twentycrm:v2.71.0@sha256:d98b420530831fca27f234e7111dc9ba63b9a7fd571521c1bfc50cd8e0a4949f
+    image: ghcr.io/thundersquared/twentycrm:v2.72.0@sha256:c423b2cb3805c43414389d4a61dcb939fa0fb3c2e3414f170eaaadc468b4da38
     restart: unless-stopped
     cap_drop:
       - ALL
@@ -64,7 +64,7 @@ services:
       - app-infra
 
   worker:
-    image: ghcr.io/thundersquared/twentycrm:v2.71.0@sha256:d98b420530831fca27f234e7111dc9ba63b9a7fd571521c1bfc50cd8e0a4949f
+    image: ghcr.io/thundersquared/twentycrm:v2.72.0@sha256:c423b2cb3805c43414389d4a61dcb939fa0fb3c2e3414f170eaaadc468b4da38
     restart: unless-stopped
     cap_drop:
       - ALL
