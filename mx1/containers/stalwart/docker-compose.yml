@@ -1,37 +1,6 @@
 ---
 services:
-  # The 0.16 store. Stalwart 1.x does not use it; it stays until the upgrade
-  # cleanup because every way back to 0.16 needs it.
   postgres:
-    image: docker.io/library/postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
-      start_period: 20s
-      interval: 30s
-      retries: 5
-      timeout: 5s
-    volumes:
-      - database:/var/lib/postgresql/data
-      # Temporary scratch disk, used as a tablespace while the 1.x copy needs the
-      # room on /data. create_host_path: false makes PostgreSQL fail to start
-      # when the disk is not mounted, instead of starting on an empty directory.
-      - type: bind
-        source: /mnt/stalwart-scratch/pg
-        target: /scratch/pg
-        bind:
-          create_host_path: false
-    environment:
-      POSTGRES_PASSWORD: ${PG_PASS:?database password required}
-      POSTGRES_USER: ${PG_USER:-stalwart}
-      POSTGRES_DB: ${PG_DB:-stalwart}
-    env_file:
-      - .env
-    networks:
-      - app-infra
-
-  # The Stalwart 1.x store, filled by stalwart-migrate from the 0.16 database.
-  postgres18:
     image: docker.io/library/postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
     restart: unless-stopped
     healthcheck:
@@ -41,7 +10,7 @@ services:
       retries: 5
       timeout: 5s
     volumes:
-      - database18:/var/lib/postgresql
+      - database:/var/lib/postgresql
     environment:
       POSTGRES_PASSWORD: ${PG_PASS:?database password required}
       POSTGRES_USER: ${PG_USER:-stalwart}
@@ -109,10 +78,10 @@ services:
       - "993:993"
       - "995:995"
     volumes:
-      - stalwart-v1-etc:/etc/stalwart
-      - stalwart-v1-var:/var/lib/stalwart
+      - stalwart-etc:/etc/stalwart
+      - stalwart-var:/var/lib/stalwart
     depends_on:
-      postgres18:
+      postgres:
         condition: service_healthy
       keydb:
         condition: service_healthy
@@ -123,45 +92,12 @@ services:
     networks:
       - app-infra
 
-  # One-off tool that copies the 0.16 store into the 1.x store. The profile
-  # keeps it out of `up`; run it with `docker compose run --rm migrate ...`.
-  migrate:
-    image: docker.io/stalwartlabs/stalwart-migrate:1.1.0@sha256:3093cbe5942719ab0280cc687e6c1d3ee85f1c85ab15a89ea03c41380763c7d4
-    profiles:
-      - migrate
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    volumes:
-      - stalwart-etc:/etc/stalwart:ro
-      - stalwart-var:/var/lib/stalwart
-      - stalwart-v1-etc:/etc/stalwart-v1
-      - stalwart-v1-var:/var/lib/stalwart-v1
-      - migrate-state:/var/lib/stalwart-migrate
-    env_file:
-      - .env
-    networks:
-      - app-infra
-
 volumes:
   database:
-    driver: local
-  database18:
-    driver: local
-  # 0.15 data (/opt/stalwart). No longer mounted; kept for rollback until the
-  # upgrade cleanup removes it.
-  stalwart-data:
     driver: local
   stalwart-etc:
     driver: local
   stalwart-var:
-    driver: local
-  stalwart-v1-etc:
-    driver: local
-  stalwart-v1-var:
-    driver: local
-  migrate-state:
     driver: local
   keydb-data:
     driver: local
