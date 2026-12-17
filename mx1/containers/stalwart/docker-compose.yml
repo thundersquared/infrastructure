@@ -63,7 +63,7 @@ services:
       - app-infra
 
   stalwart:
-    image: ghcr.io/thundersquared/stalwart:0.15.5@sha256:a930aca74de3fef2026a04fc2200ba5126d5712d9e52248e863d165acc338e4b
+    image: ghcr.io/thundersquared/stalwart:1.3.1@sha256:2f2a5f93dfb1400f46f4ff7c5a1f84fd3d5e4a4c4699932cf29eee51735b1944
     restart: unless-stopped
     cap_drop:
       - ALL
