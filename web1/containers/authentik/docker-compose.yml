@@ -20,7 +20,7 @@ services:
       - authentik
 
   server:
-    image: ghcr.io/thundersquared/authentik:2026.11.0@sha256:c22c6a6c77788070777612ae3f7be67da369c4b157a25ae09259357804a5cc8d
+    image: ghcr.io/thundersquared/authentik:2026.11.1@sha256:1fc339a6bc21c415e0a59c9bf663d9e63c5d37d6e2ed674708916f040b0896d3
     restart: unless-stopped
     cap_drop:
       - ALL
@@ -43,7 +43,7 @@ services:
       - app-infra
 
   worker:
-    image: ghcr.io/thundersquared/authentik:2026.11.0@sha256:c22c6a6c77788070777612ae3f7be67da369c4b157a25ae09259357804a5cc8d
+    image: ghcr.io/thundersquared/authentik:2026.11.1@sha256:1fc339a6bc21c415e0a59c9bf663d9e63c5d37d6e2ed674708916f040b0896d3
     restart: unless-stopped
     command: worker
     user: root
