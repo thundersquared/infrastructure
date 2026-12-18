@@ -33,7 +33,7 @@ services:
       - n8n
 
   n8n:
-    image: ghcr.io/thundersquared/n8n:3.6.5@sha256:70bbc8bde441d5e9fa6f5aa333f23c10a5d11e67f826a777d6a8fceb8de7e1c0
+    image: ghcr.io/thundersquared/n8n:3.6.6@sha256:58718c377391269d427479767f0f556bb888df8f0a0714508f8fddaa34228075
     restart: unless-stopped
     cap_drop:
       - ALL
