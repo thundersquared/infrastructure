@@ -1,5 +1,5 @@
 terraform {
-  required_version = "1.13.11"
+  required_version = "1.13.12"
 
   required_providers {
     oci = {
