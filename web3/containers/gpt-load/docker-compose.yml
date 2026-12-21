@@ -1,7 +1,7 @@
 ---
 services:
   gpt-load:
-    image: ghcr.io/tbphp/gpt-load:2.0.0-rc.71@sha256:d37f5e1f7cea3b397064e6376c4f3e3e11e96ea9138e7f2de0c7a6e31282b848 # yamllint disable-line rule:line-length
+    image: ghcr.io/tbphp/gpt-load:2.0.0-rc.72@sha256:0816b7998e31e0da72098cb6aa7ca6c1cf15339f5a7bad8c740c3cc4bd302f72 # yamllint disable-line rule:line-length
     restart: unless-stopped
     init: true
     cap_drop:
