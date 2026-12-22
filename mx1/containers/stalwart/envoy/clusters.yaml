@@ -1,0 +1,181 @@
+---
+# One cluster per port, each made of every node behind stalwart-nodes. The PROXY
+# protocol header gives Stalwart the client's address, which SPF, rate limits
+# and bans need.
+resources:
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: smtp
+    type: STRICT_DNS
+    # Stalwart trusts the PROXY header from app-infra's IPv4 subnet.
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    # The default is 1024, and idle IMAP connections are long-lived. Stalwart
+    # accepts 8192 per listener on each of the three nodes.
+    circuit_breakers: &limits
+      thresholds:
+        - max_connections: 24576
+          max_pending_requests: 24576
+    # Never fall back to nodes that fail their health check.
+    common_lb_config: &lb
+      healthy_panic_threshold: {value: 0}
+    # Every port asks the plain HTTP listener whether the node is ready, which
+    # also covers its access to the data store.
+    health_checks: &ready
+      - timeout: 2s
+        interval: 5s
+        unhealthy_threshold: 2
+        healthy_threshold: 1
+        http_health_check: {path: /healthz/ready}
+    transport_socket: &proxy_protocol
+      name: envoy.transport_sockets.upstream_proxy_protocol
+      typed_config:
+        "@type": type.googleapis.com/envoy.extensions.transport_sockets.proxy_protocol.v3.ProxyProtocolUpstreamTransport
+        config: {version: V2}
+        transport_socket:
+          name: envoy.transport_sockets.raw_buffer
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.transport_sockets.raw_buffer.v3.RawBuffer
+    load_assignment:
+      cluster_name: smtp
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 25}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: http
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: http
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 80}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: pop3
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: pop3
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 110}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: imap
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: imap
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 143}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: https
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: https
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 443}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: submissions
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: submissions
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 465}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: submission
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: submission
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 587}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: imaps
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: imaps
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 993}}
+                health_check_config: {port_value: 80}
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: pop3s
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: LEAST_REQUEST
+    connect_timeout: 1s
+    circuit_breakers: *limits
+    common_lb_config: *lb
+    health_checks: *ready
+    transport_socket: *proxy_protocol
+    load_assignment:
+      cluster_name: pop3s
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address: {socket_address: {address: stalwart-nodes, port_value: 995}}
+                health_check_config: {port_value: 80}

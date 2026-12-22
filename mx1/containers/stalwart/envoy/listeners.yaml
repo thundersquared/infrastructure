@@ -1,0 +1,102 @@
+---
+# One TCP listener per public port. TLS and STARTTLS pass through untouched.
+resources:
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: smtp
+    address: {socket_address: {address: "::", port_value: 25, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: smtp
+              cluster: smtp
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: http
+    address: {socket_address: {address: "::", port_value: 80, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: http
+              cluster: http
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: pop3
+    address: {socket_address: {address: "::", port_value: 110, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: pop3
+              cluster: pop3
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: imap
+    address: {socket_address: {address: "::", port_value: 143, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: imap
+              cluster: imap
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: https
+    address: {socket_address: {address: "::", port_value: 443, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: https
+              cluster: https
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: submissions
+    address: {socket_address: {address: "::", port_value: 465, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: submissions
+              cluster: submissions
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: submission
+    address: {socket_address: {address: "::", port_value: 587, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: submission
+              cluster: submission
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: imaps
+    address: {socket_address: {address: "::", port_value: 993, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: imaps
+              cluster: imaps
+              max_connect_attempts: 3
+  - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
+    name: pop3s
+    address: {socket_address: {address: "::", port_value: 995, ipv4_compat: true}}
+    filter_chains:
+      - filters:
+          - name: envoy.filters.network.tcp_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              stat_prefix: pop3s
+              cluster: pop3s
+              max_connect_attempts: 3

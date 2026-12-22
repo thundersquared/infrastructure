@@ -6,12 +6,9 @@
     autoremove: true
     purge: true
 
-- name: Install packages
+- name: Install qemu-guest-agent
   ansible.builtin.apt:
-    name:
-      - nginx
-      - libnginx-mod-stream
-      - qemu-guest-agent
+    name: qemu-guest-agent
     state: present
 
 - name: Enable and start qemu-guest-agent
@@ -23,12 +20,6 @@
 - name: Enable fstrim timer
   ansible.builtin.service:
     name: fstrim.timer
-    enabled: true
-    state: started
-
-- name: Ensure nginx is enabled and started
-  ansible.builtin.service:
-    name: nginx
     enabled: true
     state: started
 

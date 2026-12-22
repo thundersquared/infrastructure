@@ -134,8 +134,8 @@ Applied to: cloudflared, mailflow frontend + backend, n8n runner. `headscale` is
 > ambiguous across stacks — `worker` is the Docker-socket-holding authentik
 > worker in one stack and an ordinary hardened twenty.crm worker in another, so
 > "the worker is exempt" is not a safe rule of thumb. And three services
-> deliberately publish a port on all interfaces: the MX (it exists to receive
-> SMTP), headscale (host networking: tailnet control plane + DERP on 443/tcp, STUN on
+> deliberately publish a port on all interfaces: mx1's Envoy (the public side of
+> the mail server, see `mx1/docs/stalwart-cluster.md`), headscale (host networking: tailnet control plane + DERP on 443/tcp, STUN on
 > 3478/udp), frankenphp (terminates ACME HTTP-01). Anything else must bind `127.0.0.1`.
 > The `tailscale` stack publishes nothing but uses host networking, so its
 > WireGuard socket (41641/udp) listens on the host's interfaces like a host daemon.
