@@ -26,3 +26,30 @@
     state: "{{ item.value.state }}"
   when: not item.value.env_file or (item.value.env_file and env_stat.stat.exists)
   register: compose_result
+
+- name: Check that HTTP ports answer
+  ansible.builtin.uri:
+    url: "{{ url }}"
+    timeout: 10
+  loop: "{{ item.value.http_checks | default([]) }}"
+  loop_control:
+    loop_var: url
+  register: http_check
+  until: http_check is succeeded
+  retries: 6
+  delay: 5
+  when: not item.value.env_file or (item.value.env_file and env_stat.stat.exists)
+
+- name: Check that TLS ports answer
+  # Send nothing after the handshake: Stalwart bans clients for invalid commands.
+  ansible.builtin.shell:
+    cmd: "timeout 10 openssl s_client -connect {{ target }} </dev/null"
+  loop: "{{ item.value.tls_checks | default([]) }}"
+  loop_control:
+    loop_var: target
+  register: tls_check
+  until: tls_check is succeeded
+  retries: 6
+  delay: 5
+  changed_when: false
+  when: not item.value.env_file or (item.value.env_file and env_stat.stat.exists)

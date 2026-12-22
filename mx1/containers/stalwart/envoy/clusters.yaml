@@ -10,8 +10,8 @@ resources:
     dns_lookup_family: V4_ONLY
     lb_policy: LEAST_REQUEST
     connect_timeout: 1s
-    # The default is 1024, and idle IMAP connections are long-lived. Stalwart
-    # accepts 8192 per listener on each of the three nodes.
+    # The default is 1024, and idle IMAP connections are long-lived. Each
+    # connection takes two of the 65536 files that Envoy may open.
     circuit_breakers: &limits
       thresholds:
         - max_connections: 24576

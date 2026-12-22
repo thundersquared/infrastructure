@@ -1,5 +1,6 @@
 ---
-# One TCP listener per public port. TLS and STARTTLS pass through untouched.
+# One listener per public port. TLS and STARTTLS pass through untouched. Only
+# port 80 is read as HTTP, to send browsers to HTTPS.
 resources:
   - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
     name: smtp
@@ -17,12 +18,32 @@ resources:
     address: {socket_address: {address: "::", port_value: 80, ipv4_compat: true}}
     filter_chains:
       - filters:
-          - name: envoy.filters.network.tcp_proxy
+          - name: envoy.filters.network.http_connection_manager
             typed_config:
-              "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+              "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
               stat_prefix: http
-              cluster: http
-              max_connect_attempts: 3
+              use_remote_address: true
+              normalize_path: true
+              http_filters:
+                - name: envoy.filters.http.router
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+              route_config:
+                virtual_hosts:
+                  - name: http
+                    domains: ["*"]
+                    routes:
+                      # Certificate authorities ask here before a certificate
+                      # exists. Mail clients look for their settings here when a
+                      # domain has no certificate.
+                      - match: {prefix: /.well-known/acme-challenge/}
+                        route: {cluster: http}
+                      - match: {path: /.well-known/autoconfig/mail/config-v1.1.xml}
+                        route: {cluster: http}
+                      - match: {path: /mail/config-v1.1.xml}
+                        route: {cluster: http}
+                      - match: {prefix: /}
+                        redirect: {https_redirect: true}
   - "@type": type.googleapis.com/envoy.config.listener.v3.Listener
     name: pop3
     address: {socket_address: {address: "::", port_value: 110, ipv4_compat: true}}

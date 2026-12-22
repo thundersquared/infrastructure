@@ -1,7 +1,7 @@
 # Stalwart cluster behind Envoy
 
 Envoy is the only service on mx1 with public ports. It spreads connections over
-three Stalwart nodes, which share PostgreSQL, KeyDB and Meilisearch.
+five Stalwart nodes, which share PostgreSQL, KeyDB and Meilisearch.
 
 | Port | Service |
 |---|---|
@@ -11,8 +11,12 @@ three Stalwart nodes, which share PostgreSQL, KeyDB and Meilisearch.
 
 **TLS ends at Stalwart.** Envoy forwards TCP, so STARTTLS works, and Stalwart
 keeps issuing and choosing the certificates of every hosted domain. Envoy cannot
-see URLs as a result, and does not need to: Stalwart serves `/webmail` itself, as
-a web application (Settings › Web Applications).
+see HTTPS URLs as a result, and does not need to: Stalwart serves `/webmail`
+itself, as a web application (Settings › Web Applications).
+
+**Port 80 redirects to HTTPS.** Three paths still reach Stalwart over plain HTTP:
+`/.well-known/acme-challenge/`, for issuing certificates, and the two
+`config-v1.1.xml` paths, where mail clients look up their settings.
 
 ## Settings in Stalwart's database
 
@@ -24,7 +28,7 @@ through.
 |---|---|---|
 | Network › General, proxy trusted networks | the IPv4 subnet of `app-infra` | Accepts the client address that Envoy sends |
 | Cluster › Coordinator | Default | Tells nodes about each other's changes, such as new mail for IMAP IDLE |
-| Cluster › Roles, `worker` | all listeners, all tasks but three | Nodes 2 and 3 use it. Otherwise scheduled jobs and push notifications run once per node |
+| Cluster › Roles, `worker` | all listeners, all tasks but three | Nodes 2 to 5 use it. Otherwise scheduled jobs and push notifications run once per node |
 
 Find the subnet with `docker network inspect app-infra`, put it in this plan with
 `/` written as `~1`, then run `stalwart-cli apply --file cluster.ndjson`. The plan
@@ -58,16 +62,21 @@ again, or go back to nginx as described below.
   one that does not become healthy. `docker compose up -d` by hand stops all
   changed nodes at once. To do it by hand, run
   `docker compose up -d --wait <service>` for one node after the other.
+- **Every deploy ends with a port check** and fails when a public port does not
+  answer: Stalwart must reply over HTTP and complete a TLS handshake on the other
+  ports. It runs on the host, so it does not test the firewall. The ports are in
+  `docker_stacks` in the containers role.
 - **Envoy's config** is in `containers/stalwart/envoy/`. Envoy applies changes to
   `listeners.yaml` and `clusters.yaml` by itself and keeps the old config when a
   file is invalid; `docker compose logs envoy` shows which.
-- **Another node** is a copy of `stalwart-3` with its own hostname and volume, added
+- **Another node** is a copy of `stalwart-5` with its own hostname and volume, added
   to `rolling` in the containers role. Envoy finds it by the `stalwart-nodes` alias.
+  Each node uses up to 32 database connections; PostgreSQL allows 200.
 
 ## Going back to nginx
 
 1. In `/opt/containers/stalwart`, run
-   `docker compose rm -sf envoy stalwart-2 stalwart-3`. The deploy leaves removed
+   `docker compose rm -sf envoy stalwart-2 stalwart-3 stalwart-4 stalwart-5`. The deploy leaves removed
    services running, and Envoy would keep the ports.
 2. Let nginx start at boot again: `systemctl enable nginx`.
 3. Forget the migration, or a later return to Envoy skips it and finds the ports
