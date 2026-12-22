@@ -3,8 +3,8 @@ services:
   postgres:
     image: docker.io/library/postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
     restart: unless-stopped
-    # Each Stalwart node pools up to 32 connections. Three of them nearly fill
-    # the default of 100.
+    # Each Stalwart node pools up to 32 connections, so five of them need 160.
+    # The default is 100.
     command: ["postgres", "-c", "max_connections=200"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
@@ -67,7 +67,7 @@ services:
     networks:
       - app-infra
 
-  # Three equal Stalwart nodes on one PostgreSQL store. Envoy finds them all
+  # Five equal Stalwart nodes on one PostgreSQL store. Envoy finds them all
   # through the stalwart-nodes alias. The deploy replaces them one at a time
   # (docker_stacks in the containers role); a plain "docker compose up" stops
   # all changed nodes at once. The cluster settings they need live in the store:
@@ -123,6 +123,24 @@ services:
       - stalwart-etc:/etc/stalwart:ro
       - stalwart-var-3:/var/lib/stalwart
 
+  stalwart-4:
+    <<: *stalwart
+    environment:
+      STALWART_HOSTNAME: stalwart-4
+      STALWART_ROLE: worker
+    volumes:
+      - stalwart-etc:/etc/stalwart:ro
+      - stalwart-var-4:/var/lib/stalwart
+
+  stalwart-5:
+    <<: *stalwart
+    environment:
+      STALWART_HOSTNAME: stalwart-5
+      STALWART_ROLE: worker
+    volumes:
+      - stalwart-etc:/etc/stalwart:ro
+      - stalwart-var-5:/var/lib/stalwart
+
   # The only service with public ports. It forwards TCP and leaves TLS to
   # Stalwart, which owns the certificates.
   envoy:
@@ -167,6 +185,10 @@ volumes:
   stalwart-var-2:
     driver: local
   stalwart-var-3:
+    driver: local
+  stalwart-var-4:
+    driver: local
+  stalwart-var-5:
     driver: local
   keydb-data:
     driver: local

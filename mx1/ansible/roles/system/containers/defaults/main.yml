@@ -5,7 +5,7 @@ docker_stacks:
     state: present
     # Replaced one by one, each healthy before the next. Envoy comes second so
     # that the first deploy opens the public ports as early as possible.
-    rolling: [stalwart, envoy, stalwart-2, stalwart-3]
+    rolling: [stalwart, envoy, stalwart-2, stalwart-3, stalwart-4, stalwart-5]
     # The deploy fails unless all of these answer. Envoy accepts connections
     # without a healthy node behind it, so an open port proves nothing.
     http_checks:
