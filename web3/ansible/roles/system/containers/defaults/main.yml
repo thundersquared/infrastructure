@@ -33,3 +33,6 @@ docker_stacks:
   tailscale:
     env_file: true
     state: present
+  smsgate:
+    env_file: true
+    state: present
