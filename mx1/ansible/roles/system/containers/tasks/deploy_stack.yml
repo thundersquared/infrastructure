@@ -4,6 +4,22 @@
     path: "/opt/containers/{{ item.key }}/.env"
   register: env_stat
 
+# Compose stops every changed container before it starts the first replacement,
+# whatever depends_on says, so a rolling update needs one run per service.
+- name: Deploy rolling services one at a time
+  community.docker.docker_compose_v2:
+    project_src: "/opt/containers/{{ item.key }}"
+    services: ["{{ service }}"]
+    state: "{{ item.value.state }}"
+    wait: true
+  loop: "{{ item.value.rolling | default([]) }}"
+  loop_control:
+    loop_var: service
+    # A loop carries on after a failed item, which would break every node.
+    break_when: rolling_result is failed
+  register: rolling_result
+  when: not item.value.env_file or (item.value.env_file and env_stat.stat.exists)
+
 - name: Deploy stack
   community.docker.docker_compose_v2:
     project_src: "/opt/containers/{{ item.key }}"

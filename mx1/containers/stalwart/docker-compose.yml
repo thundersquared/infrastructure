@@ -68,9 +68,10 @@ services:
       - app-infra
 
   # Three equal Stalwart nodes on one PostgreSQL store. Envoy finds them all
-  # through the stalwart-nodes alias. Each node starts once the previous one is
-  # healthy, so an image bump replaces them one at a time. The cluster settings
-  # they need live in the store: see mx1/docs/stalwart-cluster.md.
+  # through the stalwart-nodes alias. The deploy replaces them one at a time
+  # (docker_stacks in the containers role); a plain "docker compose up" stops
+  # all changed nodes at once. The cluster settings they need live in the store:
+  # see mx1/docs/stalwart-cluster.md.
   stalwart: &stalwart
     image: ghcr.io/thundersquared/stalwart:1.3.2@sha256:aa105ce660bb8ec72a4aa46a39f12456226b3c13765fdd0dab4da6a9ad542eca
     restart: unless-stopped
@@ -89,7 +90,7 @@ services:
     volumes:
       - stalwart-etc:/etc/stalwart
       - stalwart-var:/var/lib/stalwart
-    depends_on: &stores
+    depends_on:
       postgres:
         condition: service_healthy
       keydb:
@@ -112,10 +113,6 @@ services:
     volumes:
       - stalwart-etc:/etc/stalwart:ro
       - stalwart-var-2:/var/lib/stalwart
-    depends_on:
-      <<: *stores
-      stalwart:
-        condition: service_healthy
 
   stalwart-3:
     <<: *stalwart
@@ -125,10 +122,6 @@ services:
     volumes:
       - stalwart-etc:/etc/stalwart:ro
       - stalwart-var-3:/var/lib/stalwart
-    depends_on:
-      <<: *stores
-      stalwart-2:
-        condition: service_healthy
 
   # The only service with public ports. It forwards TCP and leaves TLS to
   # Stalwart, which owns the certificates.
