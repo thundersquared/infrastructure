@@ -14,6 +14,9 @@
     owner: root
     group: root
     mode: "0755"
+    # Without this, new directories follow the host umask and non-root containers
+    # may be unable to read the config mounted from them.
+    directory_mode: "0755"
   notify: Restart containers
 
 - name: Create shared app-infra Docker network
