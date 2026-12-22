@@ -11,8 +11,12 @@ three Stalwart nodes, which share PostgreSQL, KeyDB and Meilisearch.
 
 **TLS ends at Stalwart.** Envoy forwards TCP, so STARTTLS works, and Stalwart
 keeps issuing and choosing the certificates of every hosted domain. Envoy cannot
-see URLs as a result, and does not need to: Stalwart serves `/webmail` itself, as
-a web application (Settings › Web Applications).
+see HTTPS URLs as a result, and does not need to: Stalwart serves `/webmail`
+itself, as a web application (Settings › Web Applications).
+
+**Port 80 redirects to HTTPS.** Three paths still reach Stalwart over plain HTTP:
+`/.well-known/acme-challenge/`, for issuing certificates, and the two
+`config-v1.1.xml` paths, where mail clients look up their settings.
 
 ## Settings in Stalwart's database
 
@@ -58,6 +62,10 @@ again, or go back to nginx as described below.
   one that does not become healthy. `docker compose up -d` by hand stops all
   changed nodes at once. To do it by hand, run
   `docker compose up -d --wait <service>` for one node after the other.
+- **Every deploy ends with a port check** and fails when a public port does not
+  answer: Stalwart must reply over HTTP and complete a TLS handshake on the other
+  ports. It runs on the host, so it does not test the firewall. The ports are in
+  `docker_stacks` in the containers role.
 - **Envoy's config** is in `containers/stalwart/envoy/`. Envoy applies changes to
   `listeners.yaml` and `clusters.yaml` by itself and keeps the old config when a
   file is invalid; `docker compose logs envoy` shows which.
