@@ -1,0 +1,13 @@
+---
+# Envoy watches the two files below and applies a deployed change without
+# dropping connections. Only a change to this file needs a container restart.
+node:
+  id: envoy
+  cluster: stalwart
+dynamic_resources:
+  lds_config:
+    path_config_source:
+      path: /etc/envoy/listeners.yaml
+  cds_config:
+    path_config_source:
+      path: /etc/envoy/clusters.yaml

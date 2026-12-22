@@ -1,0 +1,31 @@
+---
+# Migration: 20261222_0001_retire_nginx_for_envoy
+# Description: Stop nginx, which Envoy replaces in front of Stalwart
+# Problem: nginx holds ports 25, 80, 110 and 143, so the envoy container of the
+#   stalwart stack cannot bind them
+# Solution: drop the Stalwart stream config, then stop and disable nginx. The
+#   packages stay installed, so that reverting to nginx needs no reinstall
+
+- name: Check for nginx
+  ansible.builtin.stat:
+    path: /etc/nginx/nginx.conf
+  register: nginx_conf
+
+- name: Remove Stalwart stream include from nginx.conf
+  ansible.builtin.lineinfile:
+    path: /etc/nginx/nginx.conf
+    line: "include /etc/nginx/stalwart.conf;"
+    state: absent
+  when: nginx_conf.stat.exists
+
+- name: Remove Stalwart stream configuration
+  ansible.builtin.file:
+    path: /etc/nginx/stalwart.conf
+    state: absent
+
+- name: Stop and disable nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: stopped
+    enabled: false
+  when: nginx_conf.stat.exists

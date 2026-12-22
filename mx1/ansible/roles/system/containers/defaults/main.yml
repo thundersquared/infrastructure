@@ -3,6 +3,9 @@ docker_stacks:
   stalwart:
     env_file: true
     state: present
+    # Replaced one by one, each healthy before the next. Envoy comes second so
+    # that the first deploy opens the public ports as early as possible.
+    rolling: [stalwart, envoy, stalwart-2, stalwart-3]
   tailscale:
     env_file: true
     state: present

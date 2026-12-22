@@ -49,32 +49,6 @@
       notify: Restart systemd-resolved
       become: true
 
-- name: Nginx Configuration
-  become: true
-  block:
-    - name: Ensure Nginx modules are loaded
-      ansible.builtin.lineinfile:
-        path: /etc/nginx/nginx.conf
-        line: "include /etc/nginx/modules-enabled/*.conf;"
-        insertbefore: "^events"
-      notify: Restart Nginx
-
-    - name: Copy Stalwart stream configuration
-      ansible.builtin.template:
-        src: stalwart.conf.j2
-        dest: /etc/nginx/stalwart.conf
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Restart Nginx
-
-    - name: Include Stalwart stream config in nginx.conf
-      ansible.builtin.lineinfile:
-        path: /etc/nginx/nginx.conf
-        line: "include /etc/nginx/stalwart.conf;"
-        insertafter: EOF
-      notify: Restart Nginx
-
 - name: Logrotate
   block:
     - name: Remove obsolete Docker logrotate configuration
