@@ -39,7 +39,7 @@ services:
     command: sh -c "chown -R 100:101 /logs /fleet /vulndb"
 
   fleet:
-    image: ghcr.io/thundersquared/fleet:5.0.0@sha256:9c99959bf1db9716f6097f0c522c2723ce42c1f8be0e5001b27362bd7ca00483
+    image: ghcr.io/thundersquared/fleet:5.0.1@sha256:2ce932e17dbf906086e51b4bae1a67742f49fbc3b05f07068034e8b478282b59
     cap_drop:
       - ALL
     security_opt:
