@@ -45,6 +45,12 @@ services:
       MEILI_NO_ANALYTICS: "true"
       # Without a cap, indexing may use two thirds of the host's memory.
       MEILI_MAX_INDEXING_MEMORY: 2Gb
+      # Meilisearch refuses a database written by any other version, patch
+      # releases included, and stalwart does not start without it. With this
+      # set, an image bump upgrades the index on startup. The upgrade is not
+      # atomic and cannot be undone, which is acceptable here: the index can be
+      # rebuilt from the mail (empty the volume, run reindexAccounts).
+      MEILI_UPGRADE_DB: "true"
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:7700/health || exit 1"]
       start_period: 20s
