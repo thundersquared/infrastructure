@@ -1,24 +1,18 @@
 ---
 # Public blocklists imported on scheduled runs, on top of the three that
 # CrowdSec's free plan allows. `name` is the reason shown by
-# `cscli decisions list`; `scope` is ip or range, whichever the list contains.
+# `cscli decisions list`. Only add lists of single addresses: the firewall
+# bouncer blocks just the first address of a range.
 crowdsec_blocklists:
   - name: blocklist-de-ssh
     url: https://lists.blocklist.de/lists/ssh.txt
-    scope: ip
   # Web attacks; includes everything on their WordPress login list
   - name: blocklist-de-web
     url: https://lists.blocklist.de/lists/apache.txt
-    scope: ip
   - name: et-compromised
     url: https://rules.emergingthreats.net/blockrules/compromised-ips.txt
-    scope: ip
   - name: greensnow
     url: https://blocklist.greensnow.co/greensnow.txt
-    scope: ip
-  - name: spamhaus-drop
-    url: https://www.spamhaus.org/drop/drop.txt
-    scope: range
 
 # Covers two missed nightly runs and a late third one
 crowdsec_blocklist_duration: 80h
