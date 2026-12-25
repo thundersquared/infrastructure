@@ -6,9 +6,10 @@ services:
       context: .
       dockerfile: Dockerfile
     # Build on every deploy. Compose otherwise reuses the existing local image
-    # and never picks up a Renovate bump of the Dockerfile's FROM. The build
-    # cache makes an unchanged Dockerfile a no-op that keeps the container
-    # running. The tag carries no version: the Dockerfile owns that.
+    # and never picks up a Renovate bump of the Dockerfile's FROM or a changed
+    # Caddyfile (copied into the image). The build cache makes a build with both
+    # unchanged a no-op that keeps the container running. The tag carries no
+    # version: the Dockerfile owns that.
     pull_policy: build
     image: hypebun-frankenphp:local
     container_name: hypebun-web
@@ -39,8 +40,6 @@ services:
     networks:
       - app-infra
     volumes:
-      # FrankenPHP reads its Caddyfile from /etc/frankenphp/Caddyfile.
-      - ./Caddyfile:/etc/frankenphp/Caddyfile:ro
       - ./php-conf.d/zz-hypebun.ini:/usr/local/etc/php/conf.d/zz-hypebun.ini:ro
       # On-demand TLS authorization script — stack-owned, independent of the app
       # code, so the cert gate works even before the app is cloned.

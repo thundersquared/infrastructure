@@ -16,3 +16,7 @@ RUN install-php-extensions \
 	bcmath \
 	gmp \
 	opcache
+
+# Baked in, not bind-mounted: a changed Caddyfile changes the image, so the next
+# deploy recreates the container and the new config takes effect.
+COPY Caddyfile /etc/frankenphp/Caddyfile
