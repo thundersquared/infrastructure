@@ -101,6 +101,9 @@
   changed_when: true
   when: crowdsec_token | length > 0 and not (console_status.stdout | from_json).console.enrolled | default(true)
 
+- name: Watch the access log of Hypebun
+  ansible.builtin.include_tasks: hypebun.yml
+
 - name: Refresh public allowlists and blocklists
   ansible.builtin.include_tasks: blocklists.yml
   when: scheduled_run

@@ -1,0 +1,25 @@
+---
+- name: Install Caddy rules
+  ansible.builtin.command:
+    cmd: cscli collections install crowdsecurity/caddy
+    creates: /etc/crowdsec/collections/caddy.yaml
+  notify: restart crowdsec
+
+- name: Create acquisition directory
+  ansible.builtin.file:
+    path: /etc/crowdsec/acquis.d
+    state: directory
+    mode: "0755"
+
+# The hypebun-web container creates the log. The restart runs at the end of the
+# play, after the containers role has started it.
+- name: Read the access log of Hypebun
+  ansible.builtin.copy:
+    content: |
+      filenames:
+        - /var/log/hypebun/access.log
+      labels:
+        type: caddy
+    dest: /etc/crowdsec/acquis.d/hypebun.yaml
+    mode: "0600"
+  notify: restart crowdsec
