@@ -1,0 +1,55 @@
+---
+# Migration: 20261225_0008_remove_crowdsec_nginx_bouncer
+# Description: Remove the CrowdSec nginx bouncer, which never ran here
+# Problem: the bouncer is a Lua script loaded from /etc/nginx/conf.d.
+#   CloudPanel's nginx ships an empty libnginx-mod-http-lua and never includes
+#   conf.d, so nginx never loaded it. The nftables firewall bouncer uses the
+#   same decisions and stays.
+# Solution: purge only that package, then delete its config and its
+#   registration in CrowdSec, which the package does not remove itself.
+#   No autoremove here, unlike web2: nginx serves every site on this host.
+#   nginx never loaded the config, so nothing needs a restart.
+
+- name: Purge the CrowdSec nginx bouncer package
+  ansible.builtin.apt:
+    name: crowdsec-nginx-bouncer
+    state: absent
+    purge: true
+    autoremove: false
+
+- name: Remove leftover CrowdSec nginx bouncer config
+  ansible.builtin.file:
+    path: "{{ nginx_bouncer_file }}"
+    state: absent
+  loop:
+    - /etc/crowdsec/bouncers/crowdsec-nginx-bouncer.conf
+    - /etc/nginx/conf.d/crowdsec_nginx.conf
+  loop_control:
+    loop_var: nginx_bouncer_file
+
+# Migrations run before the crowdsec role, so a new host has no cscli yet
+- name: Check for cscli
+  ansible.builtin.stat:
+    path: /usr/bin/cscli
+  register: nginx_bouncer_cscli
+
+- name: List CrowdSec bouncers
+  ansible.builtin.command: cscli bouncers list -o json
+  register: nginx_bouncer_list
+  changed_when: false
+  when: nginx_bouncer_cscli.stat.exists
+
+# The package registered itself as crowdsec-nginx-bouncer-<install time>
+- name: Delete the nginx bouncer registration from CrowdSec
+  ansible.builtin.command:
+    argv:
+      - cscli
+      - bouncers
+      - delete
+      - "{{ nginx_bouncer_name }}"
+  changed_when: true
+  loop: >-
+    {{ (nginx_bouncer_list.stdout | default('[]', true) | from_json | default([], true))
+       | map(attribute='name') | select('match', '^crowdsec-nginx-bouncer-[0-9]+$') | list }}
+  loop_control:
+    loop_var: nginx_bouncer_name
