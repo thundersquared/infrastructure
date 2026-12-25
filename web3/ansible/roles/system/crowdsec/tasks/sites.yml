@@ -1,0 +1,33 @@
+---
+- name: Install WordPress rules
+  ansible.builtin.command:
+    cmd: cscli collections install crowdsecurity/wordpress
+    creates: /etc/crowdsec/collections/wordpress.yaml
+  notify: restart crowdsec
+
+# The deploy logs are public, so the site names must not show up in them
+- name: Read nginx configuration
+  ansible.builtin.command: nginx -T
+  register: crowdsec_nginx_config
+  changed_when: false
+  no_log: true
+
+- name: Create acquisition directory
+  ansible.builtin.file:
+    path: /etc/crowdsec/acquis.d
+    state: directory
+    mode: "0755"
+
+# Sites with CloudPanel's `cloudflare` log format are left out: it logs the
+# CF-Connecting-IP header, which anyone who connects directly can fake, and
+# nginx logs those requests even when it refuses them
+- name: Read the access logs of sites
+  vars:
+    crowdsec_site_logs: "{{ crowdsec_nginx_config.stdout | regex_findall('(?m)^\\s*access_log\\s+(/home/\\S+)\\s+main;') | unique | sort }}"
+  ansible.builtin.copy:
+    content: "{{ {'filenames': crowdsec_site_logs, 'labels': {'type': 'nginx'}} | to_nice_yaml }}"
+    dest: /etc/crowdsec/acquis.d/sites.yaml
+    mode: "0600"
+  when: crowdsec_site_logs | length > 0
+  no_log: true
+  notify: restart crowdsec
