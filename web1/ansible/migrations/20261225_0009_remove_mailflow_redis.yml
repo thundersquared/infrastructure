@@ -1,0 +1,14 @@
+---
+# Migration: 20261225_0009_remove_mailflow_redis
+# Description: Remove the mailflow stack's unused redis container
+# Problem: MailFlow keeps sessions in Postgres since 4.4 and ignores REDIS_URL.
+#   Dropping redis from the compose file leaves its container running, because
+#   the containers role does not remove orphans
+# Solution: stop and remove the container. The backend does not connect to it,
+#   and depends_on only matters during `up`, which next runs with the new
+#   compose file. The mailflow_redis_data volume is kept
+
+- name: Remove the mailflow redis container
+  community.docker.docker_container:
+    name: mailflow-redis
+    state: absent
