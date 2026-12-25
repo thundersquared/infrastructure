@@ -32,7 +32,7 @@
       vars:
         allowlist_name: "{{ item.name }}"
         allowlist_pages: "{{ crowdsec_allowlist_pages.results | selectattr('item.0.name', 'equalto', item.name) | map(attribute='content') }}"
-        allowlist_text: "{{ (allowlist_pages | first | from_json)[item.json_key] | join('\n') if item.json_key is defined else allowlist_pages | join('\n') }}"
+        allowlist_text: "{{ allowlist_pages | join('\n') }}"
         allowlist_wanted: "{{ item.addresses | default(allowlist_text | regex_findall(address_regex) | unique) }}"
       loop: "{{ crowdsec_allowlists }}"
       loop_control:
