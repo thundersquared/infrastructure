@@ -1,0 +1,27 @@
+---
+- name: Report a list that is down or empty
+  ansible.builtin.debug:
+    msg: "{{ blocklist.name }} was not refreshed (HTTP status {{ item.status }}). Its old bans stay until they expire."
+  when: blocklist_addresses | length == 0
+
+# Bans expire, so they are renewed on every run even when the list is the same
+- name: Replace the bans of a list
+  when: blocklist_addresses | length > 0
+  block:
+    - name: Delete old bans
+      ansible.builtin.command:
+        argv: [cscli, decisions, delete, --origin, cscli-import, --scenario, "{{ blocklist.name }}"]
+      changed_when: true
+
+    - name: Import bans
+      ansible.builtin.command:
+        argv: [cscli, decisions, import, -i, "-", --format, values, --batch, "1000", --scope, "{{ blocklist.scope }}",
+               --duration, "{{ crowdsec_blocklist_duration }}", --reason, "{{ blocklist.name }}"]
+        stdin: "{{ blocklist_addresses | join('\n') }}"
+      changed_when: true
+
+  # The other lists do not depend on this one
+  rescue:
+    - name: Report the failed import
+      ansible.builtin.debug:
+        msg: "{{ blocklist.name }} has no bans until the next successful run"

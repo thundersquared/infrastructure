@@ -1,0 +1,71 @@
+---
+- name: Refresh CrowdSec allowlists and blocklists
+  vars:
+    # The first column of each line, when it is a valid address or a range no
+    # larger than an IPv4 /8 or an IPv6 /10
+    octet: '(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'
+    ipv4: '(?:{{ octet }}\.){3}{{ octet }}(?:/(?:3[0-2]|[12]\d|[89]))?'
+    hextets: '[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})'
+    ipv6: '(?!(?:[0-9a-fA-F]*:){8})(?:{{ hextets }}{7}|(?:{{ hextets }}{0,5})?::(?:{{ hextets }}{0,5})?)(?:/(?:12[0-8]|1[01]\d|[1-9]\d))?'
+    address_regex: '(?m)^(?:{{ ipv4 }}|{{ ipv6 }})(?=\s|$)'
+  block:
+    - name: Download public allowlists
+      ansible.builtin.uri:
+        url: "{{ item.1 }}"
+        return_content: true
+      loop: "{{ crowdsec_allowlists | subelements('urls', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.1 }}"
+      register: crowdsec_allowlist_pages
+      until: crowdsec_allowlist_pages is succeeded
+      retries: 3
+
+    # The deploy logs are public, so the trusted addresses must not show up in them
+    - name: Read current allowlists
+      ansible.builtin.command: cscli allowlists list -o json
+      register: crowdsec_allowlists_current
+      changed_when: false
+      no_log: true
+
+    - name: Update public allowlists
+      ansible.builtin.include_tasks: allowlist.yml
+      vars:
+        allowlist_name: "{{ item.name }}"
+        allowlist_pages: "{{ crowdsec_allowlist_pages.results | selectattr('item.0.name', 'equalto', item.name) | map(attribute='content') }}"
+        allowlist_text: "{{ (allowlist_pages | first | from_json)[item.json_key] | join('\n') if item.json_key is defined else allowlist_pages | join('\n') }}"
+        allowlist_wanted: "{{ item.addresses | default(allowlist_text | regex_findall(address_regex) | unique) }}"
+      loop: "{{ crowdsec_allowlists }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Update the allowlist of trusted addresses
+      ansible.builtin.include_tasks: allowlist.yml
+      vars:
+        allowlist_name: trusted
+        allowlist_wanted: "{{ crowdsec_allowlist_trusted.split() }}"
+
+    - name: Download public blocklists
+      ansible.builtin.uri:
+        url: "{{ item.url }}"
+        return_content: true
+      loop: "{{ crowdsec_blocklists }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: crowdsec_blocklist_pages
+      failed_when: false
+
+    - name: Import public blocklists
+      ansible.builtin.include_tasks: blocklist.yml
+      vars:
+        blocklist: "{{ item.item }}"
+        blocklist_addresses: "{{ item.content | default('') | regex_findall(address_regex) | unique if item.status == 200 else [] }}"
+      loop: "{{ crowdsec_blocklist_pages.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+  # Never import a blocklist without every allowlist, and never stop the rest
+  # of the nightly run: the old bans outlast it
+  rescue:
+    - name: Report the failed refresh
+      ansible.builtin.debug:
+        msg: "Blocklists were not refreshed, because this task failed: {{ ansible_failed_task.name }}"

@@ -1,0 +1,57 @@
+---
+# Public blocklists imported on scheduled runs, on top of the three that
+# CrowdSec's free plan allows. `name` is the reason shown by
+# `cscli decisions list`; `scope` is ip or range, whichever the list contains.
+crowdsec_blocklists:
+  - name: blocklist-de-ssh
+    url: https://lists.blocklist.de/lists/ssh.txt
+    scope: ip
+  # Web attacks; includes everything on their WordPress login list
+  - name: blocklist-de-web
+    url: https://lists.blocklist.de/lists/apache.txt
+    scope: ip
+  - name: et-compromised
+    url: https://rules.emergingthreats.net/blockrules/compromised-ips.txt
+    scope: ip
+  - name: greensnow
+    url: https://blocklist.greensnow.co/greensnow.txt
+    scope: ip
+  - name: spamhaus-drop
+    url: https://www.spamhaus.org/drop/drop.txt
+    scope: range
+
+# Covers two missed nightly runs and a late third one
+crowdsec_blocklist_duration: 80h
+
+# Addresses CrowdSec never blocks, not even for its own detections. Refreshed
+# before the blocklists, which sometimes contain them.
+crowdsec_allowlists:
+  # CrowdSec also refuses any larger range that overlaps an allowlisted one, so
+  # a bad list cannot block the containers, the tailnet or the whole internet
+  - name: private
+    addresses:
+      - 0.0.0.0/8
+      - 10.0.0.0/8
+      - 100.64.0.0/10
+      - 127.0.0.0/8
+      - 169.254.0.0/16
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - "::1"
+      - "fc00::/7"
+      - "fe80::/10"
+  - name: better-stack
+    urls:
+      - https://incidents.betterstack.com/ips.txt
+  - name: cloudflare
+    urls:
+      - https://www.cloudflare.com/ips-v4/
+      - https://www.cloudflare.com/ips-v6/
+  # The runners that deploy to this host
+  - name: github-actions
+    urls:
+      - https://api.github.com/meta
+    json_key: actions
+
+# More of them, space-separated and kept out of this public repo
+crowdsec_allowlist_trusted: "{{ lookup('env', 'CROWDSEC_ALLOWLIST') | default('', true) }}"
