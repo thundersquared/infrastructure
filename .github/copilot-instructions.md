@@ -30,7 +30,7 @@ This repository manages infrastructure for multiple hosts (`mx1`, `web1`, `web2`
 - **`system/config`**: System-level config including UFW rules and `systemd-resolved` DNS configuration. Configures conntrack tuning to prevent connection tracking table exhaustion in nftables environments.
 - **`system/backup`**: Configures Borgmatic backups using `borgbase.ansible_role_borgbackup`.
 - **`system/apt`**: Handles package updates and installation (usually conditional on `scheduled_run`).
-- **`system/crowdsec`**: Deploys CrowdSec and its bouncers (nftables and nginx). Ensures bouncer mode is set to `nftables` when using nftables firewall.
+- **`system/crowdsec`**: Deploys CrowdSec and its nftables firewall bouncer. Ensures bouncer mode is set to `nftables` when using nftables firewall.
 
 ## Migrations
 
