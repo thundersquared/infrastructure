@@ -3,7 +3,7 @@
   vars:
     # The first column of each line, when it is a valid address or a range no
     # larger than an IPv4 /8 or an IPv6 /10
-    octet: '(?:25[0-5]|2[0-4]\d|1?\d?\d)'
+    octet: '(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'
     ipv4: '(?:{{ octet }}\.){3}{{ octet }}(?:/(?:3[0-2]|[12]\d|[89]))?'
     hextets: '[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})'
     ipv6: '(?!(?:[0-9a-fA-F]*:){8})(?:{{ hextets }}{7}|(?:{{ hextets }}{0,5})?::(?:{{ hextets }}{0,5})?)(?:/(?:12[0-8]|1[01]\d|[1-9]\d))?'
