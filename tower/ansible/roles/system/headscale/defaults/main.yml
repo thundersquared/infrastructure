@@ -23,9 +23,9 @@ headscale_legacy_config: "{{ headscale_stack_dir }}/config.yaml"
 headscale_config_src: "{{ playbook_dir }}/../containers/headscale/config"
 headscale_data_dir: "{{ headscale_stack_dir }}/data"
 headscale_backup_dir: "{{ headscale_stack_dir }}/backups"
-# Snapshots kept on the node. Deploys run at least twice a day (the
-# scheduled Ansible run, plus the one chained after the scheduled OpenTofu
-# apply), so 14 covers roughly a week. Must be at least 1.
+# Snapshots kept on the node. Deploys run at least once a day (the
+# scheduled Ansible run; pushes and manual runs add more), so 14 covers at
+# most about two weeks, typically around 8 days. Must be at least 1.
 headscale_backup_keep: 14
 
 # headscale uses host networking; these ports are opened in the host's IPv4

@@ -196,8 +196,9 @@ one of the kept slots. The next run removes leftover partial directories. Each s
 - `noise_private.key`, `derp_server_private.key`. The Noise key identifies the server to every client. Without it,
   every node has to be registered again.
 
-The newest 14 are kept (`headscale_backup_keep`), about a week at two deploys a day. These snapshots live on the same
-boot volume: they protect against a bad upgrade, **not** against losing the VM.
+The newest 14 are kept (`headscale_backup_keep`), typically about 8 days: one scheduled deploy a day plus pushes and
+manual runs. These snapshots live on the same boot volume: they protect against a bad upgrade, **not** against losing
+the VM.
 
 To restore:
 
