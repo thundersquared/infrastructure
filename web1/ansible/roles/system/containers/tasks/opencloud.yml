@@ -5,7 +5,7 @@
       - cifs-utils
     state: present
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: 86400
 
 - name: Create OpenCloud local state directories
   ansible.builtin.file:

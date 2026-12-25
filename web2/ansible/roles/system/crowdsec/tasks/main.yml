@@ -14,7 +14,7 @@
     name: python3-debian
     state: present
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: 86400
 
 - name: Remove legacy CrowdSec repository definition
   ansible.builtin.file:
