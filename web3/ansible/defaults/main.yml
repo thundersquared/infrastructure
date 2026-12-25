@@ -5,6 +5,8 @@ nginx_dh_size: 4096
 # Must match the client_max_body_size set in roles/system/config/tasks/main.yml: the hardening
 # role rewrites the same nginx.conf line on scheduled runs, and its own default is 1k.
 nginx_client_max_body_size: 4G
+# CloudPanel's own default; the hardening role's "5 5" makes visitors reconnect after 5 s.
+nginx_keepalive_timeout: "65"
 os_env_umask: "022"
 os_user_pw_ageing: false
 os_auth_pam_passwdqc_enable: false
