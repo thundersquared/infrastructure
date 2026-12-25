@@ -1,0 +1,33 @@
+---
+# Makes the allowlist `allowlist_name` hold exactly `allowlist_wanted`
+- name: Update allowlist
+  no_log: "{{ allowlist_name == 'trusted' }}"
+  vars:
+    allowlist_found: "{{ crowdsec_allowlists_current.stdout | from_json | default([], true) | selectattr('name', 'equalto', allowlist_name) }}"
+    allowlist_values: "{{ allowlist_found | map(attribute='items') | map('default', [], true) | flatten | map(attribute='value') }}"
+    allowlist_new: "{{ allowlist_wanted | difference(allowlist_values) }}"
+    allowlist_stale: "{{ allowlist_values | difference(allowlist_wanted) }}"
+  block:
+    - name: Refuse an empty public allowlist
+      ansible.builtin.assert:
+        that: allowlist_wanted | length > 0 or allowlist_name == 'trusted'
+        quiet: true
+
+    - name: Create allowlist
+      ansible.builtin.command:
+        argv: [cscli, allowlists, create, "{{ allowlist_name }}", --description, Managed by Ansible]
+      changed_when: true
+      when: allowlist_found | length == 0
+
+    - name: Add new addresses
+      ansible.builtin.command:
+        cmd: "cscli allowlists import {{ allowlist_name }} -i -"
+        stdin: "{{ (['value'] + allowlist_new) | join('\n') }}"
+      changed_when: true
+      when: allowlist_new | length > 0
+
+    - name: Remove old addresses
+      ansible.builtin.command:
+        argv: "{{ ['cscli', 'allowlists', 'remove', allowlist_name] + allowlist_stale }}"
+      changed_when: true
+      when: allowlist_stale | length > 0

@@ -101,6 +101,6 @@
   changed_when: true
   when: crowdsec_token | length > 0 and not (console_status.stdout | from_json).console.enrolled | default(true)
 
-- name: Refresh public blocklists
+- name: Refresh public allowlists and blocklists
   ansible.builtin.include_tasks: blocklists.yml
   when: scheduled_run
