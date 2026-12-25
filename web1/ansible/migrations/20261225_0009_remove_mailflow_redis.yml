@@ -1,5 +1,5 @@
 ---
-# Migration: 20261225_0008_remove_mailflow_redis
+# Migration: 20261225_0009_remove_mailflow_redis
 # Description: Remove the mailflow stack's unused redis container
 # Problem: MailFlow keeps sessions in Postgres since 4.4 and ignores REDIS_URL.
 #   Dropping redis from the compose file leaves its container running, because
