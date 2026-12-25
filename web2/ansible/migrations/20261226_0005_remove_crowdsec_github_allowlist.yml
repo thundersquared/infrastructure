@@ -1,0 +1,28 @@
+---
+# Migration: 20261226_0005_remove_crowdsec_github_allowlist
+# Description: Let CrowdSec ban addresses of GitHub Actions runners again
+# Problem: anyone can rent a runner, and the allowlist covered about 29 million
+#   addresses, including one that scanned the sites here.
+# Solution: delete the allowlist. The crowdsec role no longer creates it, but
+#   leaves the ones it does not know alone.
+
+# Migrations run before the crowdsec role, so a new host has no cscli yet
+- name: Check for cscli
+  ansible.builtin.stat:
+    path: /usr/bin/cscli
+  register: github_allowlist_cscli
+
+- name: List CrowdSec allowlists
+  ansible.builtin.command: cscli allowlists list -o json
+  register: github_allowlist_list
+  changed_when: false
+  # The deploy logs are public, and this includes the trusted addresses
+  no_log: true
+  when: github_allowlist_cscli.stat.exists
+
+- name: Delete the GitHub Actions allowlist
+  ansible.builtin.command: cscli allowlists delete github-actions
+  changed_when: true
+  when: >-
+    'github-actions' in (github_allowlist_list.stdout | default('[]', true) | from_json | default([], true)
+    | map(attribute='name'))

@@ -41,11 +41,6 @@ crowdsec_allowlists:
     urls:
       - https://www.cloudflare.com/ips-v4/
       - https://www.cloudflare.com/ips-v6/
-  # The runners that deploy to this host
-  - name: github-actions
-    urls:
-      - https://api.github.com/meta
-    json_key: actions
 
 # More of them, space-separated and kept out of this public repo
 crowdsec_allowlist_trusted: "{{ lookup('env', 'CROWDSEC_ALLOWLIST') | default('', true) }}"
