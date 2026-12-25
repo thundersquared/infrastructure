@@ -202,6 +202,12 @@ When nftables is the firewall backend, three things must be correct:
    net.netfilter.nf_conntrack_tcp_timeout_time_wait: 30
    ```
 
+Scheduled runs import the public lists in the crowdsec role's `defaults/main.yml`
+(`crowdsec_blocklists`), after allowlisting Cloudflare's ranges and the
+addresses in the `CROWDSEC_ALLOWLIST` environment secret (space-separated,
+optional). Removing an address from the secret does not remove it from the host:
+run `cscli allowlists remove trusted <address>` there.
+
 ## Declared dependencies
 
 `community.docker` and `community.general` are used by the role tree

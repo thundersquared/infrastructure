@@ -1,0 +1,54 @@
+---
+# Public blocklists imported on scheduled runs, on top of the three that
+# CrowdSec's free plan allows. `name` is the reason shown by
+# `cscli decisions list`; `scope` is ip or range, whichever the list contains.
+crowdsec_blocklists:
+  - name: blocklist-de-ssh
+    url: https://lists.blocklist.de/lists/ssh.txt
+    scope: ip
+  # Web attacks; includes everything on their WordPress login list
+  - name: blocklist-de-web
+    url: https://lists.blocklist.de/lists/apache.txt
+    scope: ip
+  - name: et-compromised
+    url: https://rules.emergingthreats.net/blockrules/compromised-ips.txt
+    scope: ip
+  - name: greensnow
+    url: https://blocklist.greensnow.co/greensnow.txt
+    scope: ip
+  - name: spamhaus-drop
+    url: https://www.spamhaus.org/drop/drop.txt
+    scope: range
+
+# Long enough to survive two missed nightly runs
+crowdsec_blocklist_duration: 72h
+
+# Public lists sometimes contain Cloudflare's own addresses. Banning those would
+# cut off every proxied site. Source: https://www.cloudflare.com/ips/
+crowdsec_allowlist_cloudflare:
+  - 173.245.48.0/20
+  - 103.21.244.0/22
+  - 103.22.200.0/22
+  - 103.31.4.0/22
+  - 141.101.64.0/18
+  - 108.162.192.0/18
+  - 190.93.240.0/20
+  - 188.114.96.0/20
+  - 197.234.240.0/22
+  - 198.41.128.0/17
+  - 162.158.0.0/15
+  - 104.16.0.0/13
+  - 104.24.0.0/14
+  - 172.64.0.0/13
+  - 131.0.72.0/22
+  - "2400:cb00::/32"
+  - "2606:4700::/32"
+  - "2803:f800::/32"
+  - "2405:b500::/32"
+  - "2405:8100::/32"
+  - "2a06:98c0::/29"
+  - "2c0f:f248::/32"
+
+# Space-separated addresses and ranges that must never be blocked, kept out of
+# this public repo
+crowdsec_allowlist_private: "{{ lookup('env', 'CROWDSEC_ALLOWLIST') | default('', true) }}"

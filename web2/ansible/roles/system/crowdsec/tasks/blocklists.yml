@@ -1,0 +1,43 @@
+---
+- name: Create the allowlist
+  ansible.builtin.command: cscli allowlists create trusted --description "Managed by Ansible"
+  register: crowdsec_allowlist_create
+  changed_when: crowdsec_allowlist_create.rc == 0
+  failed_when: crowdsec_allowlist_create.rc != 0 and 'already exists' not in crowdsec_allowlist_create.stderr
+
+# The deploy logs are public, so the private addresses must not show up in them
+- name: Allowlist Cloudflare and trusted addresses
+  ansible.builtin.command:
+    argv: "{{ ['cscli', 'allowlists', 'add', 'trusted'] + crowdsec_allowlist_cloudflare + crowdsec_allowlist_private.split() }}"
+  changed_when: false
+  no_log: true
+
+# The old entries go only after a successful download. A list that is down
+# must not stop the rest of the nightly run, so its error is shown and ignored.
+# Private, tailnet and very large ranges are dropped: a bad list must not cut
+# off the containers or the whole internet.
+- name: Import blocklists
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      set -euo pipefail
+      list=$(mktemp)
+      trap 'rm -f "$list"' EXIT
+      curl -fsSL --retry 3 --max-time 60 "$LIST_URL" | tr -d '\r' | awk '{ print $1 }' \
+        | grep -xE '([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?|[0-9a-fA-F]*:[0-9a-fA-F:]+(/[0-9]{1,3})?' \
+        | grep -vE '^(0|10|127|169\.254|172\.(1[6-9]|2[0-9]|3[01])|192\.168|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.|^(::|f[cde])|/[0-7]$' \
+        | sort -u > "$list"
+      cscli decisions delete --origin cscli-import --scenario "$LIST_NAME"
+      cscli decisions import -i "$list" --format values --batch 1000 \
+        --scope "$LIST_SCOPE" --duration "$LIST_DURATION" --reason "$LIST_NAME" > /dev/null
+  environment:
+    LIST_NAME: "{{ item.name }}"
+    LIST_URL: "{{ item.url }}"
+    LIST_SCOPE: "{{ item.scope }}"
+    LIST_DURATION: "{{ crowdsec_blocklist_duration }}"
+  loop: "{{ crowdsec_blocklists }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: crowdsec_blocklist_import
+  changed_when: true
+  ignore_errors: true

@@ -77,6 +77,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           DOCKER_IPV6_SUBNET: ${{ secrets.DOCKER_IPV6_SUBNET }}
           CROWDSEC_TOKEN: ${{ secrets.CROWDSEC_TOKEN }}
+          CROWDSEC_ALLOWLIST: ${{ secrets.CROWDSEC_ALLOWLIST }}
           SCHEDULED_RUN: ${{ github.event_name == 'schedule' || github.event.inputs.force_schedule_mode == 'true' }}
           DNS_SEARCH_DOMAIN: ${{ secrets.DNS_SEARCH_DOMAIN }}
         run: |
