@@ -45,6 +45,9 @@ services:
       - n8n_data:/home/node/.n8n
     env_file:
       - .env
+    environment:
+      # Safe only while n8n connects to PostgreSQL directly (no transaction pooler).
+      DB_POSTGRESDB_SESSION_SETTINGS_MODE: per-connection
     depends_on:
       postgres:
         condition: service_healthy
