@@ -47,6 +47,8 @@ services:
     image: ghcr.io/maathimself/mailflow-backend:4.8.0@sha256:1751c732847c8a486f9441d61f2a9f0122dab8ad4009dc7a6bfe1359f489b4b1  # yamllint disable-line rule:line-length
     container_name: mailflow-backend
     restart: unless-stopped
+    # Held (undo send) messages are delivered on shutdown; the backend exits within 28 s
+    stop_grace_period: 30s
     cap_drop:
       - ALL
     security_opt:
