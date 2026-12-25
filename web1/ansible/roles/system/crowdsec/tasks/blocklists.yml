@@ -54,6 +54,13 @@
       register: crowdsec_blocklist_pages
       failed_when: false
 
+    # A running bouncer deletes the old bans one by one, which takes minutes, and
+    # adds no new ban meanwhile. When it starts, it loads all bans in seconds.
+    - name: Stop the firewall bouncer
+      ansible.builtin.systemd_service:
+        name: crowdsec-firewall-bouncer
+        state: stopped
+
     - name: Import public blocklists
       ansible.builtin.include_tasks: blocklist.yml
       vars:
@@ -69,3 +76,9 @@
     - name: Report the failed refresh
       ansible.builtin.debug:
         msg: "Blocklists were not refreshed, because this task failed: {{ ansible_failed_task.name }}"
+
+  always:
+    - name: Start the firewall bouncer
+      ansible.builtin.systemd_service:
+        name: crowdsec-firewall-bouncer
+        state: started

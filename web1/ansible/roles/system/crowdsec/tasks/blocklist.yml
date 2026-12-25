@@ -15,7 +15,7 @@
 
     - name: Import bans
       ansible.builtin.command:
-        argv: [cscli, decisions, import, -i, "-", --format, values, --batch, "1000", --scope, "{{ blocklist.scope }}",
+        argv: [cscli, decisions, import, -i, "-", --format, values, --batch, "1000",
                --duration, "{{ crowdsec_blocklist_duration }}", --reason, "{{ blocklist.name }}"]
         stdin: "{{ blocklist_addresses | join('\n') }}"
       changed_when: true
