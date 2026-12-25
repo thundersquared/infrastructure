@@ -39,6 +39,7 @@ http://127.0.0.1:9180 {
 ### Production
 bio.hypebun.com {
 	root * /app/prod
+	encode zstd br gzip
 	try_files {path} /index.php?{query}&altum={path}
 	php_server
 }
@@ -46,6 +47,7 @@ bio.hypebun.com {
 ### Test
 bio-test.hypebun.com {
 	root * /app/test
+	encode zstd br gzip
 	try_files {path} /index.php?{query}&altum={path}
 	php_server
 }
@@ -59,6 +61,7 @@ https:// {
 	}
 
 	root * /app/prod
+	encode zstd br gzip
 	try_files {path} /index.php?{query}&altum={path}
 	php_server
 }

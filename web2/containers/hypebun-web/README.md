@@ -20,9 +20,11 @@ The base `dunglas/frankenphp` image ships a minimal extension set (PDO + mysqlnd
 only). AltumCode requires `mysqli` (its core DB layer) and `gd` (captcha / image
 processing), so `frankenphp` is built from the local `Dockerfile`, which adds:
 `mysqli`, `pdo_mysql`, `gd`, `intl`, `zip`, `exif`, `bcmath`, `gmp`, `opcache`.
-The service sets `pull_policy: build`, so every deploy rebuilds it (a cache hit
-when the Dockerfile is unchanged) and a Renovate bump of the base image reaches the
-running container. The resulting image is tagged `hypebun-frankenphp:local`.
+The `Caddyfile` is copied into the image, not mounted. The service sets
+`pull_policy: build`, so every deploy rebuilds it (a cache hit when the Dockerfile and
+Caddyfile are unchanged), and a Renovate bump of the base image or a Caddyfile change
+recreates the `frankenphp` container. The resulting image is tagged
+`hypebun-frankenphp:local`.
 
 ### Environments (shared ports)
 
