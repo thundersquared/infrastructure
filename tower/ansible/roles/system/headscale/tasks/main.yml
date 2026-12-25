@@ -53,11 +53,9 @@
 
 # Fingerprint of the committed config/ directory, written into .env below.
 # Headscale reads config.yaml and policy.hujson only at start, and a change to
-# a bind-mounted file does not make compose recreate the container; only the
-# shared "Restart containers" handler would apply it. If a run dies before
-# handlers fire, the retry copies nothing new and never notifies, leaving the
-# old policy loaded. A changed environment does make `compose up` recreate,
-# so this converges on every run regardless of handlers.
+# a bind-mounted file does not make compose recreate the container. A changed
+# environment does, so this is what applies a config or policy change. Any
+# other stack that bind-mounts a file from git needs the same.
 - name: Fingerprint the committed headscale config
   ansible.builtin.find:
     paths: "{{ headscale_config_src }}"
