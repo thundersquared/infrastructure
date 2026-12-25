@@ -29,14 +29,31 @@ if [ ! -f "docker-compose.yml" ] && [ ! -f "docker-compose.yaml" ] && [ ! -f "co
   exit 2
 fi
 
-# Containers in a non-running state (exited, dead, paused, restarting).
-STOPPED=$(/usr/bin/docker compose ps \
-  --format '{{.Name}}' \
-  --status exited \
-  --status dead \
-  --status paused \
-  --status restarting \
+# One call per check: monit runs this for every stack at each cycle.
+CONTAINERS=$(/usr/bin/docker compose ps \
+  --all \
+  --format '{{.Name}} {{.State}}' \
   2>/dev/null || true)
+
+STOPPED=""
+RUNNING=0
+TOTAL=0
+# A here-document, not a pipe, so that the variables survive the loop.
+while read -r NAME STATE; do
+  [ -n "$NAME" ] || continue
+  TOTAL=$((TOTAL + 1))
+  case "$STATE" in
+    running)
+      RUNNING=$((RUNNING + 1))
+      ;;
+    exited | dead | paused | restarting)
+      STOPPED="${STOPPED:+$STOPPED
+}$NAME"
+      ;;
+  esac
+done <<EOT
+$CONTAINERS
+EOT
 
 if [ -n "$STOPPED" ]; then
   # Print stopped container names for monit's program output / alerts.
@@ -44,21 +61,9 @@ if [ -n "$STOPPED" ]; then
   exit 1
 fi
 
-# Also verify at least one container is running (catches the case where the
-# stack was never started at all, which would show zero exited containers).
-RUNNING=$(/usr/bin/docker compose ps \
-  --format '{{.Name}}' \
-  --status running \
-  2>/dev/null || true)
-
-TOTAL=$(/usr/bin/docker compose ps \
-  --format '{{.Name}}' \
-  --all \
-  2>/dev/null | wc -l || echo 0)
-
-TOTAL=$(echo "$TOTAL" | tr -d '[:space:]')
-
-if [ "$TOTAL" -gt 0 ] && [ -z "$RUNNING" ]; then
+# Also verify at least one container is running (catches containers that were
+# created but never started, which would show zero exited containers).
+if [ "$TOTAL" -gt 0 ] && [ "$RUNNING" -eq 0 ]; then
   echo "no running containers in $STACK_DIR (total expected: $TOTAL)"
   exit 1
 fi
