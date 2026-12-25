@@ -1,11 +1,12 @@
 ---
 - name: Refresh CrowdSec allowlists and blocklists
   vars:
-    # The first column of each line, when it is a valid address or range
+    # The first column of each line, when it is a valid address or a range no
+    # larger than an IPv4 /8 or an IPv6 /10
     octet: '(?:25[0-5]|2[0-4]\d|1?\d?\d)'
-    ipv4: '(?:{{ octet }}\.){3}{{ octet }}(?:/(?:3[0-2]|[12]?\d))?'
+    ipv4: '(?:{{ octet }}\.){3}{{ octet }}(?:/(?:3[0-2]|[12]\d|[89]))?'
     hextets: '[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})'
-    ipv6: '(?:{{ hextets }}{7}|(?:{{ hextets }}{0,5})?::(?:{{ hextets }}{0,5})?)(?:/(?:12[0-8]|1[01]\d|\d?\d))?'
+    ipv6: '(?!(?:[0-9a-fA-F]*:){8})(?:{{ hextets }}{7}|(?:{{ hextets }}{0,5})?::(?:{{ hextets }}{0,5})?)(?:/(?:12[0-8]|1[01]\d|[1-9]\d))?'
     address_regex: '(?m)^(?:{{ ipv4 }}|{{ ipv6 }})(?=\s|$)'
   block:
     - name: Download public allowlists
