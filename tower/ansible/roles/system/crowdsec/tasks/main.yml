@@ -1,0 +1,138 @@
+---
+- name: Read CrowdSec token from environment
+  ansible.builtin.set_fact:
+    crowdsec_token: "{{ lookup('env', 'CROWDSEC_TOKEN') | default('', true) }}"
+
+- name: Download CrowdSec GPG key
+  ansible.builtin.get_url:
+    url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+    dest: /usr/share/keyrings/crowdsec.asc
+    mode: "0644"
+
+- name: Install deb822 repository dependency
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Add CrowdSec repository
+  ansible.builtin.deb822_repository:
+    name: crowdsec
+    types:
+      - deb
+    uris:
+      - https://packagecloud.io/crowdsec/crowdsec/any/
+    suites:
+      - any
+    components:
+      - main
+    signed_by: /usr/share/keyrings/crowdsec.asc
+    state: present
+  register: crowdsec_repo
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+  when: crowdsec_repo.changed
+
+- name: Install CrowdSec
+  ansible.builtin.apt:
+    name: crowdsec
+    state: present
+
+- name: Enable and start CrowdSec service
+  ansible.builtin.service:
+    name: crowdsec
+    enabled: true
+    state: started
+
+# The deploy logs are public, so the trusted addresses must not show up in them
+- name: Read current allowlists
+  ansible.builtin.command: cscli allowlists list -o json
+  register: crowdsec_allowlists_current
+  changed_when: false
+  no_log: true
+
+- name: Update the allowlist of private addresses
+  ansible.builtin.include_tasks: allowlist.yml
+  vars:
+    allowlist_name: private
+    allowlist_wanted: "{{ crowdsec_allowlist_private }}"
+
+- name: Update the allowlist of trusted addresses
+  ansible.builtin.include_tasks: allowlist.yml
+  vars:
+    allowlist_name: trusted
+    allowlist_wanted: "{{ crowdsec_allowlist_trusted.split() }}"
+
+- name: Create firewall bouncer configuration directory
+  ansible.builtin.file:
+    path: /etc/crowdsec/bouncers
+    state: directory
+    mode: "0755"
+
+# Bans close SSH and nothing else: the bouncer only fills the sets of
+# ssh-only.nft. Written before the package is installed, because that starts
+# the bouncer.
+- name: Install the SSH-only firewall rules
+  ansible.builtin.copy:
+    src: ssh-only.nft
+    dest: /etc/crowdsec/bouncers/ssh-only.nft
+    mode: "0644"
+  notify: restart crowdsec-firewall-bouncer
+
+- name: Let the firewall bouncer only fill the sets
+  ansible.builtin.copy:
+    content: |
+      mode: nftables
+      nftables:
+        ipv4:
+          set-only: true
+        ipv6:
+          set-only: true
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    mode: "0600"
+  notify: restart crowdsec-firewall-bouncer
+
+- name: Create firewall bouncer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/crowdsec-firewall-bouncer.service.d
+    state: directory
+    mode: "0755"
+
+# Replaces the packaged config check, which fails while the tables are missing
+- name: Load the SSH-only rules before the firewall bouncer starts
+  ansible.builtin.copy:
+    content: |
+      [Service]
+      ExecStartPre=
+      ExecStartPre=/usr/sbin/nft -f /etc/crowdsec/bouncers/ssh-only.nft
+    dest: /etc/systemd/system/crowdsec-firewall-bouncer.service.d/ssh-only.conf
+    mode: "0644"
+  notify: restart crowdsec-firewall-bouncer
+
+- name: Install CrowdSec nftables firewall bouncer
+  ansible.builtin.apt:
+    name: crowdsec-firewall-bouncer-nftables
+    state: present
+
+- name: Enable and start CrowdSec firewall bouncer service
+  ansible.builtin.service:
+    name: crowdsec-firewall-bouncer
+    enabled: true
+    state: started
+
+# Now, because a failure below would drop the restart and keep the old rules
+- name: Apply firewall bouncer configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Check CrowdSec console enrollment status
+  ansible.builtin.command: cscli console status -o json
+  register: console_status
+  changed_when: false
+
+- name: Enroll CrowdSec with console
+  ansible.builtin.command: cscli console enroll "{{ crowdsec_token }}"
+  changed_when: true
+  when: crowdsec_token | length > 0 and not (console_status.stdout | from_json).console.enrolled | default(true)

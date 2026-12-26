@@ -11,6 +11,7 @@
       when: scheduled_run
     - role: system/migrations
     - role: system/config
+    - role: system/crowdsec
     - role: system/docker-login
     - role: system/headscale
     - role: system/containers
