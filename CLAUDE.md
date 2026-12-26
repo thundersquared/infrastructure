@@ -207,6 +207,10 @@ Scheduled runs refresh the public lists in the crowdsec role's
 `CROWDSEC_ALLOWLIST` environment secret (space-separated, optional), then
 `crowdsec_blocklists`. If an allowlist fails, no blocklist is imported that run.
 
+mx1 is different: its bans must never reject mail, so its bouncer uses only the
+`input` hook, which covers SSH but not the ports Docker forwards to Envoy. It
+imports no public lists. Stalwart bans mail clients itself.
+
 ## Declared dependencies
 
 `community.docker` and `community.general` are used by the role tree
