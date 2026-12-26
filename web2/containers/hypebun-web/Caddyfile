@@ -13,6 +13,17 @@
 	}
 }
 
+### Access log, read by CrowdSec on the host (see the crowdsec role).
+# It holds visitors' addresses, so it is kept small: 30 MiB at most.
+(access_log) {
+	log {
+		output file /var/log/hypebun/access.log {
+			roll_size 10MiB
+			roll_keep 2
+		}
+	}
+}
+
 ### Internal on-demand TLS authorization endpoint (loopback only).
 # Caddy queries this before issuing a certificate for an unknown host. It runs a
 # stack-owned script (mounted at /opt/tls/tls-check.php, independent of any app
@@ -38,6 +49,7 @@ http://127.0.0.1:9180 {
 
 ### Production
 bio.hypebun.com {
+	import access_log
 	root * /app/prod
 	encode zstd br gzip
 	try_files {path} /index.php?{query}&altum={path}
@@ -46,6 +58,7 @@ bio.hypebun.com {
 
 ### Test
 bio-test.hypebun.com {
+	import access_log
 	root * /app/test
 	encode zstd br gzip
 	try_files {path} /index.php?{query}&altum={path}
@@ -56,6 +69,7 @@ bio-test.hypebun.com {
 ### Any hostname not matched above hits this block; on-demand TLS issues a cert
 ### after the "ask" endpoint approves it.
 https:// {
+	import access_log
 	tls {
 		on_demand
 	}

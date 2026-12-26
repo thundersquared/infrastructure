@@ -58,6 +58,8 @@ services:
       # certificates survive container restarts/recreations.
       - caddy_data:/data
       - caddy_config:/config
+      # Access log, read by CrowdSec on the host.
+      - /var/log/hypebun:/var/log/hypebun
       # MySQL UNIX socket shared from the db service (zero-TCP app -> DB).
       - db_socket:/sockets:ro
     tmpfs:
