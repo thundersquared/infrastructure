@@ -49,7 +49,8 @@ is safe to repeat.
 - `docker compose ps` shows `stalwart` as healthy. The deploy waits for that before
   it starts Envoy and the other nodes.
 - `docker network inspect app-infra` shows `"EnableIPv6": true`. Without it, Docker
-  hides the address of IPv6 clients, and their mail fails SPF.
+  hides the address of IPv6 clients, and their mail fails SPF. CrowdSec's bans,
+  meant for SSH only, would then also reject IPv6 mail from banned addresses.
 
 The first deploy interrupts mail while the containers are replaced. Running
 `docker pull` for the Envoy image on the host beforehand shortens that. nginx is

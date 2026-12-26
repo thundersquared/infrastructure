@@ -1,0 +1,108 @@
+---
+- name: Read CrowdSec token from environment
+  ansible.builtin.set_fact:
+    crowdsec_token: "{{ lookup('env', 'CROWDSEC_TOKEN') | default('', true) }}"
+
+- name: Download CrowdSec GPG key
+  ansible.builtin.get_url:
+    url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+    dest: /usr/share/keyrings/crowdsec.asc
+    mode: "0644"
+
+- name: Install deb822 repository dependency
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Add CrowdSec repository
+  ansible.builtin.deb822_repository:
+    name: crowdsec
+    types:
+      - deb
+    uris:
+      - https://packagecloud.io/crowdsec/crowdsec/any/
+    suites:
+      - any
+    components:
+      - main
+    signed_by: /usr/share/keyrings/crowdsec.asc
+    state: present
+  register: crowdsec_repo
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+  when: crowdsec_repo.changed
+
+- name: Install CrowdSec
+  ansible.builtin.apt:
+    name: crowdsec
+    state: present
+
+- name: Enable and start CrowdSec service
+  ansible.builtin.service:
+    name: crowdsec
+    enabled: true
+    state: started
+
+# The deploy logs are public, so the trusted addresses must not show up in them
+- name: Read current allowlists
+  ansible.builtin.command: cscli allowlists list -o json
+  register: crowdsec_allowlists_current
+  changed_when: false
+  no_log: true
+
+- name: Update the allowlist of private addresses
+  ansible.builtin.include_tasks: allowlist.yml
+  vars:
+    allowlist_name: private
+    allowlist_wanted: "{{ crowdsec_allowlist_private }}"
+
+- name: Update the allowlist of trusted addresses
+  ansible.builtin.include_tasks: allowlist.yml
+  vars:
+    allowlist_name: trusted
+    allowlist_wanted: "{{ crowdsec_allowlist_trusted.split() }}"
+
+- name: Create firewall bouncer configuration directory
+  ansible.builtin.file:
+    path: /etc/crowdsec/bouncers
+    state: directory
+    mode: "0755"
+
+# Bans must not reject mail. They apply to the host itself, which means SSH.
+# Docker forwards the public ports to Envoy, so they skip the `input` hook.
+# Written before the package is installed, because that starts the bouncer with
+# the `forward` hook too.
+- name: Keep bans away from the mail ports
+  ansible.builtin.copy:
+    content: |
+      mode: nftables
+      nftables_hooks:
+        - input
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    mode: "0600"
+  notify: restart crowdsec-firewall-bouncer
+
+- name: Install CrowdSec nftables firewall bouncer
+  ansible.builtin.apt:
+    name: crowdsec-firewall-bouncer-nftables
+    state: present
+
+- name: Enable and start CrowdSec firewall bouncer service
+  ansible.builtin.service:
+    name: crowdsec-firewall-bouncer
+    enabled: true
+    state: started
+
+- name: Check CrowdSec console enrollment status
+  ansible.builtin.command: cscli console status -o json
+  register: console_status
+  changed_when: false
+
+- name: Enroll CrowdSec with console
+  ansible.builtin.command: cscli console enroll "{{ crowdsec_token }}"
+  changed_when: true
+  when: crowdsec_token | length > 0 and not (console_status.stdout | from_json).console.enrolled | default(true)
