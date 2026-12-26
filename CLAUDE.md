@@ -211,6 +211,9 @@ mx1 is different: its bans must never reject mail, so its bouncer uses only the
 `input` hook, which covers SSH but not the ports Docker forwards to Envoy. It
 imports no public lists. Stalwart bans mail clients itself.
 
+On tower and mirror bans close SSH only (`files/ssh-only.nft` in the crowdsec
+role). They import no public lists either.
+
 ## Declared dependencies
 
 `community.docker` and `community.general` are used by the role tree

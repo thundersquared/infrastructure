@@ -1,0 +1,27 @@
+# Managed by Ansible. Loaded before each start of the firewall bouncer, which
+# fills the sets. `add` and `delete` replace the tables of an earlier start.
+add table ip crowdsec
+delete table ip crowdsec
+table ip crowdsec {
+  set crowdsec-blacklists {
+    type ipv4_addr
+    flags timeout
+  }
+  chain ssh {
+    type filter hook input priority filter - 10; policy accept;
+    tcp dport 22 ip saddr @crowdsec-blacklists drop
+  }
+}
+
+add table ip6 crowdsec6
+delete table ip6 crowdsec6
+table ip6 crowdsec6 {
+  set crowdsec6-blacklists {
+    type ipv6_addr
+    flags timeout
+  }
+  chain ssh {
+    type filter hook input priority filter - 10; policy accept;
+    tcp dport 22 ip6 saddr @crowdsec6-blacklists drop
+  }
+}
