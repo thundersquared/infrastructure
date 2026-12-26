@@ -1,5 +1,7 @@
 ---
 reviews:
+  # Keeps CodeRabbit from adding its own summary to PR descriptions
+  high_level_summary: false
   auto_review:
     # Renovate PRs only bump pinned versions; CI and the automerge rules in renovate.json cover them.
     ignore_usernames:
