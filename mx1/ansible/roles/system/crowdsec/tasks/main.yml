@@ -97,6 +97,10 @@
     enabled: true
     state: started
 
+# Now, because a failure below would drop the restart and keep the old hooks
+- name: Apply firewall bouncer configuration
+  ansible.builtin.meta: flush_handlers
+
 - name: Check CrowdSec console enrollment status
   ansible.builtin.command: cscli console status -o json
   register: console_status
