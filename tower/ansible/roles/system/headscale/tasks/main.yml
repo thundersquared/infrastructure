@@ -45,7 +45,7 @@
       # Headscale refuses a base domain that is server_url's host or a parent of it.
       - headscale_dns_base_domain | length == 0 or headscale_hostname != headscale_dns_base_domain
       - headscale_dns_base_domain | length == 0 or not headscale_hostname.endswith('.' ~ headscale_dns_base_domain)
-      - headscale_superadmins | reject('match', '^[A-Za-z0-9][A-Za-z0-9._-]*(@[A-Za-z0-9.-]*)?$') | length == 0
+      - headscale_superadmins | reject('match', '^[A-Za-z0-9][A-Za-z0-9._-]*(@[A-Za-z0-9._-]*)?$') | length == 0
     fail_msg: >-
       TOWER_ACME_EMAIL must be an email address; TAILNET_BASE_DOMAIN must be a
       bare lower-case FQDN that is not tower's hostname or a parent of it;
@@ -74,9 +74,11 @@
     owner: root
     group: root
     mode: "0755"
+  when: headscale_hostname | length > 0
 
 # no_log: the names would otherwise show in the public deploy log. Headscale
-# requires an @ in every user name, so a plain name gets one appended.
+# requires an @ in every user name, so a plain name gets one appended. Written
+# only together with .env, whose fingerprint is what makes headscale load it.
 - name: Render the headscale policy with its superadmins
   ansible.builtin.copy:
     content: >-
@@ -88,6 +90,7 @@
     group: root
     mode: "0600"
   no_log: true
+  when: headscale_hostname | length > 0
 
 - name: Write the headscale .env
   ansible.builtin.copy:

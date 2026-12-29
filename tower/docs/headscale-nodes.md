@@ -156,22 +156,23 @@ account including root, and only to servers tagged `tag:infra`.
 
 1. List the superadmins' Headscale user names, separated by spaces, in the `TAILNET_SUPERADMINS` secret (environment
    `tower`) and run the tower deploy. Never add `infrastructure`: servers could then log in to each other.
-2. Tag each server that should accept them, on tower from `/opt/containers/headscale/`. The policy that defines the tag
-   must be deployed first:
+2. Tag each server that should accept them, on tower from `/opt/containers/headscale/`. Tag only servers running the
+   system-level client: in the container stack (mx1, web1, web2, web3), Tailscale SSH would open a shell in the
+   container, not on the host. The policy that defines the tag must be deployed first:
 
    ```bash
    docker compose exec headscale headscale nodes list        # note the server's ID
    docker compose exec headscale headscale nodes tag --identifier <server-id> --tags tag:infra
    ```
 
-3. On the server, turn Tailscale SSH on with `sudo tailscale set --ssh`. System-level client only: in the container
-   stack it would open a shell in the container, not on the host.
+3. On the server, turn Tailscale SSH on with `sudo tailscale set --ssh`.
 
 Things to know:
 
 - **Tag servers only.** A tag replaces the node's user, so a tagged personal device loses access to its owner's others.
 - **A tag cannot be removed on tower**, only replaced. To give a node back to its user, log it in again:
-  `tailscale up --login-server=https://<tower-hostname> --advertise-tags= --force-reauth`.
+  `tailscale up --login-server=https://<tower-hostname> --advertise-tags= --force-reauth`, plus the node's other
+  non-default flags, such as `--ssh`. If one is missing, `tailscale up` refuses and prints the full command.
 - **Ordinary sshd is separate.** This rule only governs nodes with Tailscale SSH on. Elsewhere port 22 reaches the host's
   own sshd, from every node the grants allow, and its keys decide.
 
