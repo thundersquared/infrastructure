@@ -223,6 +223,13 @@ resolved only as a transitive dependency of `geerlingguy.docker`, which
 declares no dependencies of its own — so a clean runner would have failed
 `ansible-lint`'s syntax check. Keep them listed.
 
+Every entry in `requirements.yml` is a git source on GitHub, pinned to a tag, so
+that deploys and CI do not depend on galaxy.ansible.com. Do not add Galaxy
+names. The collections' own dependencies (`ansible.posix`, `community.crypto`,
+…) come bundled with the `ansible` package in `requirements.txt`; a new
+collection whose dependency is not bundled needs that dependency listed too, or
+`ansible-galaxy` looks it up on Galaxy.
+
 ## n8n and its task runners
 
 web3's n8n and `n8nio/runners` must be pinned to the same version. Renovate
