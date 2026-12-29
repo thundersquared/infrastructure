@@ -141,8 +141,12 @@ Check what a node actually received with `tailscale debug netmap` (its `PacketFi
 
 **With no policy loaded, Headscale allows all traffic between all nodes.** The deploy fails when an existing database
 holds none. A new server has no database yet, so there the first deploy goes through: load the policy before registering
-any node. To load it while the server is stopped or still in file mode, add
-`--bypass-grpc-and-access-database-directly --force` to `policy set`.
+any node. While the server is stopped, load it with a one-off container:
+
+```bash
+docker compose run --rm -T headscale policy set --bypass-grpc-and-access-database-directly --force \
+  -f /dev/stdin < /root/policy.hujson
+```
 
 ---
 
