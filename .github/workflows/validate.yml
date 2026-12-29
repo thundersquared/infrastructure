@@ -173,8 +173,9 @@ jobs:
       # community.general that the tasks actually call.
       #
       # No `--force`: it re-downloaded every item once per host (~6x) and
-      # defeated the cache. Without it, galaxy skips what is already installed,
-      # so hosts sharing the same pins cost nothing after the first. The cache
+      # defeated the cache. Without it, roles that are already installed are
+      # skipped; collections come from git and are cloned again for each host,
+      # about 20 seconds each, which only a cache miss pays. The cache
       # key has no restore-keys fallback, so a changed requirements.yml always
       # starts from an empty cache (roles are not re-fetched on version bump).
       #
@@ -182,7 +183,7 @@ jobs:
       # actions/cache saves only when the job succeeds, so a hit already holds
       # everything these files pin. Caches saved by a pull request are visible
       # only to that pull request, so this spares a PR's later pushes the
-      # Galaxy round trips, not its first.
+      # downloads, not its first.
       #
       # These are resolved from the PR's requirements.yml, so a PR can point
       # that at an arbitrary source. The job holds no credentials, so the

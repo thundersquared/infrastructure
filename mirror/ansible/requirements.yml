@@ -1,13 +1,20 @@
 ---
 collections:
-  - name: community.docker
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
     version: "5.4.2"
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: "14.1.0"
-  - name: devsec.hardening
+  - name: https://github.com/dev-sec/ansible-collection-hardening.git
+    type: git
     version: "11.0.0"
 roles:
   - name: geerlingguy.docker
+    src: https://github.com/geerlingguy/ansible-role-docker.git
+    scm: git
     version: "8.0.1"
   - name: geerlingguy.certbot
+    src: https://github.com/geerlingguy/ansible-role-certbot.git
+    scm: git
     version: "5.5.0"
