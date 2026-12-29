@@ -118,7 +118,7 @@ jobs:
               ':(exclude,glob)**/*.md')"
             # This workflow pins tofu_version.
             echo "tofu=$(touches tower/terraform .github/workflows/validate.yml)"
-            # The config and policy, the compose file (it pins the image, so
+            # The config, the compose file (it pins the image, so
             # Renovate bumps count), the script, and this workflow.
             echo "headscale=$(touches tower/containers/headscale \
               ci/headscale-check.sh .github/workflows/validate.yml)"
@@ -241,12 +241,12 @@ jobs:
           persist-credentials: false
 
       # Runs the image pinned in tower/containers/headscale/docker-compose.yml
-      # against the committed config and policy, so a Renovate bump that drops
+      # against the committed config, so a Renovate bump that drops
       # a config key fails here rather than crash-looping on tower.
       #
       # The image reference comes from the PR, like the galaxy sources above.
       # The job holds no credentials and the container gets no network.
-      - name: Check config and policy with the pinned image
+      - name: Check the config with the pinned image
         run: ci/headscale-check.sh
 
   workflows:

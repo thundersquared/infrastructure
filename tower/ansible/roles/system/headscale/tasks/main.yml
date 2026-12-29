@@ -45,20 +45,17 @@
       # Headscale refuses a base domain that is server_url's host or a parent of it.
       - headscale_dns_base_domain | length == 0 or headscale_hostname != headscale_dns_base_domain
       - headscale_dns_base_domain | length == 0 or not headscale_hostname.endswith('.' ~ headscale_dns_base_domain)
-      - headscale_superadmins | reject('match', '^[A-Za-z0-9][A-Za-z0-9._-]*(@[A-Za-z0-9._-]*)?$') | length == 0
     fail_msg: >-
       TOWER_ACME_EMAIL must be an email address; TAILNET_BASE_DOMAIN must be a
-      bare lower-case FQDN that is not tower's hostname or a parent of it;
-      TAILNET_SUPERADMINS must be Headscale user names separated by spaces.
+      bare lower-case FQDN that is not tower's hostname or a parent of it.
     quiet: true
   when: headscale_hostname | length > 0
 
-# Fingerprint of the committed config/ directory, written into .env below
-# together with the superadmins.
-# Headscale reads config.yaml and policy.hujson only at start, and a change to
-# a bind-mounted file does not make compose recreate the container. A changed
-# environment does, so this is what applies a config or policy change. Any
-# other stack that bind-mounts a file from git needs the same.
+# Fingerprint of the committed config/ directory, written into .env below.
+# Headscale reads config.yaml only at start, and a change to a bind-mounted file
+# does not make compose recreate the container. A changed environment does, so
+# this is what applies a config change. Any other stack that bind-mounts a file
+# from git needs the same.
 - name: Fingerprint the committed headscale config
   ansible.builtin.find:
     paths: "{{ headscale_config_src }}"
@@ -66,31 +63,6 @@
   delegate_to: localhost
   become: false
   register: headscale_config_files
-
-- name: Ensure the headscale config directory exists
-  ansible.builtin.file:
-    path: "{{ headscale_stack_dir }}/config"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-  when: headscale_hostname | length > 0
-
-# no_log: the names would otherwise show in the public deploy log. Headscale
-# requires an @ in every user name, so a plain name gets one appended. Written
-# only together with .env, whose fingerprint is what makes headscale load it.
-- name: Render the headscale policy with its superadmins
-  ansible.builtin.copy:
-    content: >-
-      {{ lookup('file', headscale_config_src ~ '/policy.hujson')
-         | replace('"group:superadmins": []', '"group:superadmins": ' ~ (headscale_superadmins
-         | map('regex_replace', '^([^@]+)$', '\1@') | list | to_json)) }}
-    dest: "{{ headscale_stack_dir }}/config/{{ headscale_policy_rendered }}"
-    owner: root
-    group: root
-    mode: "0600"
-  no_log: true
-  when: headscale_hostname | length > 0
 
 - name: Write the headscale .env
   ansible.builtin.copy:
@@ -105,9 +77,7 @@
       HEADSCALE_DNS_MAGIC_DNS=true
       HEADSCALE_DNS_BASE_DOMAIN={{ headscale_dns_base_domain }}
       {% endif %}
-      HEADSCALE_POLICY_PATH=/etc/headscale/{{ headscale_policy_rendered }}
-      CONFIG_SHA256={{ (headscale_config_files.files | sort(attribute='path') | map(attribute='checksum') | list
-                        + headscale_superadmins) | join(',') | hash('sha256') }}
+      CONFIG_SHA256={{ headscale_config_files.files | sort(attribute='path') | map(attribute='checksum') | join(',') | hash('sha256') }}
     dest: "{{ headscale_stack_dir }}/.env"
     owner: root
     group: root
@@ -130,6 +100,27 @@
   ansible.builtin.stat:
     path: "{{ headscale_data_dir }}/db.sqlite"
   register: headscale_db
+
+# Headscale allows all traffic between all nodes when its database holds no
+# policy, and only logs that. A new server has no database yet, and no nodes.
+- name: Count the access policies in the headscale database
+  ansible.builtin.command:
+    argv:
+      - sqlite3
+      - "{{ headscale_data_dir }}/db.sqlite"
+      - "SELECT count(*) FROM policies WHERE deleted_at IS NULL AND data != '';"
+  register: headscale_policy_count
+  changed_when: false
+  when: headscale_db.stat.exists
+
+- name: Refuse to run headscale without an access policy
+  ansible.builtin.assert:
+    that: headscale_policy_count.stdout | int > 0
+    fail_msg: >-
+      The headscale database holds no access policy, so every node could reach
+      every other. Load one first: tower/docs/headscale-setup.md, "Access policy".
+    quiet: true
+  when: headscale_db.stat.exists
 
 # A snapshot is built under a hidden .partial name and renamed only once the
 # database check and key copy have succeeded, so an interrupted or failed

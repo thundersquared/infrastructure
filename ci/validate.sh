@@ -68,7 +68,7 @@ else
   status=1
 fi
 
-# 5. Headscale config and policy, checked by the image the compose file pins.
+# 5. Headscale config, checked by the image the compose file pins.
 if have docker; then
   run "headscale config" ci/headscale-check.sh
 else

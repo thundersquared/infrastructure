@@ -119,7 +119,7 @@ network access against files from the checkout.
 | Ansible | `ansible-lint` | Broken syntax, missing FQCN, non-idempotent commands, unset file modes |
 | OpenTofu | `tofu validate` / `tofu fmt` | Invalid or unformatted configuration for `tower` |
 | Actions | `zizmor` | Workflow-level privilege footguns |
-| Headscale | `headscale configtest` / `policy check` (`ci/headscale-check.sh`) | Config keys the pinned image rejects (which would crash-loop the container on tower), invalid policy |
+| Headscale | `headscale configtest` (`ci/headscale-check.sh`) | Config keys the pinned image rejects (which would crash-loop the container on tower) |
 
 ### Running the checks locally
 

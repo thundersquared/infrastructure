@@ -20,11 +20,11 @@ Who manages what:
 |---|---|---|
 | VM, security list (`443/tcp`, `3478/udp`), DNS record | `tower/terraform/` | OpenTofu |
 | Compose stack | `tower/containers/headscale/docker-compose.yml` | Ansible (`system/containers`) |
-| Server config and access policy | `tower/containers/headscale/config/` | Git → Ansible, checked by CI |
+| Server config | `tower/containers/headscale/config/` | Git → Ansible, checked by CI |
 | Hostname, ACME email, MagicDNS domains (`/opt/containers/headscale/.env`) | `TOWER_HOSTNAME`, `TOWER_ACME_EMAIL`, `TAILNET_*` secrets | Ansible (`system/headscale`) |
 | Pre-deploy snapshots, data dir permissions | `tower/ansible/roles/system/headscale/` | Ansible |
 | Keys, SQLite DB, ACME cache | `/opt/containers/headscale/data/` on tower | Headscale (never in git) |
-| Users, nodes, pre-auth keys | Headscale's database | CLI on tower (see [below](#why-headscale-objects-are-not-in-opentofu)) |
+| Users, nodes, pre-auth keys, access policy | Headscale's database | CLI on tower (see [below](#why-headscale-objects-are-not-in-opentofu)) |
 
 Nothing in `config/` is secret. The server's private keys are generated into the data directory on first start.
 
@@ -109,23 +109,40 @@ anything; already-registered nodes are unaffected by key expiry.
 
 ---
 
-## Changing the config or the policy
+## Changing the config
 
-Edit `config/config.yaml` or `config/policy.hujson` in a pull request. The **Headscale config** CI job runs the pinned
-image's `headscale configtest` and `headscale policy check` against them. A bad policy also stops Headscale from
-starting, so a red check here means "this would have taken the tailnet down".
+Edit `config/config.yaml` in a pull request. The **Headscale config** CI job runs the pinned image's
+`headscale configtest` against it. Headscale does not start on a bad config, so a red check here means "this would have
+taken the tailnet down".
 
-On merge, the deploy copies the files and recreates the container, which reloads both. A fingerprint of `config/` is
-written into `.env` (`CONFIG_SHA256`), so a retry after an interrupted deploy still recreates it, even when the files on
-tower are already up to date.
+On merge, the deploy copies the file and recreates the container, which reloads it. A fingerprint of `config/` is
+written into `.env` (`CONFIG_SHA256`), so a retry after an interrupted deploy still recreates it, even when the file on
+tower is already up to date.
 
-`policy.hujson` is deny-by-default: each user reaches their own devices and the servers, nobody reaches another
-person's devices, and every node may use exit nodes. Only the users in `group:superadmins` may log in over Tailscale
-SSH, and only to `tag:infra` servers ([headscale-nodes.md](headscale-nodes.md#tailscale-ssh-access)). The file explains each rule. Check
-what a node actually received with `tailscale debug netmap` (its `PacketFilter` and `SSHPolicy`).
+---
 
-`group:superadmins` is empty in git because user names are not committed. The role fills it from the
-`TAILNET_SUPERADMINS` secret into `config/policy.rendered.hujson` on tower, which is the file Headscale loads.
+## Access policy
+
+The policy decides which nodes reach each other and who may use Tailscale SSH. It names people, so it is not in this
+repository: it lives in Headscale's database (`policy.mode: database`), persists there, and is part of every
+[snapshot](#backup-and-restore). To change it, on tower from `/opt/containers/headscale/`:
+
+```bash
+umask 077
+docker compose exec -T headscale headscale policy get > /root/policy.hujson
+$EDITOR /root/policy.hujson
+docker compose exec -T headscale headscale policy set -f /dev/stdin < /root/policy.hujson
+```
+
+`policy set` applies at once, without a restart, and rejects an invalid policy, keeping the current one. No review or CI
+stands in between, and Headscale keeps no history you can browse, so keep the previous file until the change is tested.
+`policy get` returns the rules with every comment blanked out.
+Check what a node actually received with `tailscale debug netmap` (its `PacketFilter` and `SSHPolicy`).
+
+**With no policy loaded, Headscale allows all traffic between all nodes.** The deploy fails when an existing database
+holds none. A new server has no database yet, so there the first deploy goes through: load the policy before registering
+any node. To load it while the server is stopped or still in file mode, add
+`--bypass-grpc-and-access-database-directly --force` to `policy set`.
 
 ---
 
@@ -156,7 +173,7 @@ What a node with it on does, per the Tailscale client source:
 - **macOS app:** takes over all DNS and forwards names outside the tailnet to the Mac's own resolvers.
 - **iOS:** scoped split DNS. Only names under the base domain go to Tailscale.
 
-Short names resolve to tailnet nodes (`web1` → `web1.<base domain>`). MagicDNS answers A records only; to get AAAA records for dual-stack nodes, grant the `magicdns-aaaa` attribute in `policy.hujson` (`nodeAttrs`).
+Short names resolve to tailnet nodes (`web1` → `web1.<base domain>`). MagicDNS answers A records only; to get AAAA records for dual-stack nodes, grant the `magicdns-aaaa` attribute in the access policy (`nodeAttrs`).
 
 ---
 
@@ -240,16 +257,17 @@ Run from `/opt/containers/headscale/` on tower. Node and key commands take numer
 | Expire a node (forces re-login) | `docker compose exec headscale headscale nodes expire --identifier <node-id>` |
 | Delete a node | `docker compose exec headscale headscale nodes delete --identifier <node-id>` |
 | Show / approve advertised routes | `docker compose exec headscale headscale nodes list-routes` / `nodes approve-routes --identifier <node-id> --routes <cidr,…>` |
-| Show the policy file as mounted (not necessarily the loaded one until the next restart) | `docker compose exec headscale headscale policy get` |
+| Show the access policy ([how to change it](#access-policy)) | `docker compose exec headscale headscale policy get` |
 
 ---
 
 ## Why Headscale objects are not in OpenTofu
 
 OpenTofu already manages everything below Headscale: the VM, the security-list rules for `443/tcp` and `3478/udp`, and
-the DNS record the server URL depends on. Headscale's **static** configuration, the server config and the access policy,
-is declarative in git, deployed by Ansible and checked in CI against the real binary. What remains is runtime state: a
-few users and nodes, and short-lived pre-auth keys. Moving that into OpenTofu was evaluated and rejected for now.
+the DNS record the server URL depends on. Headscale's **static** configuration is
+declarative in git, deployed by Ansible and checked in CI against the real binary. What remains is runtime state: a few
+users and nodes, short-lived pre-auth keys, and the access policy, which names people and so stays out of this public
+repo. Moving that into OpenTofu was evaluated and rejected for now.
 
 **The official `tailscale/tailscale` provider can't be used.** Headscale reimplements the protocol the Tailscale
 *client* uses to reach its control server, not Tailscale's admin API. The provider's client builds every request as
@@ -257,13 +275,13 @@ few users and nodes, and short-lived pre-auth keys. Moving that into OpenTofu wa
 (`/policy`, `/preauthkey`, `/node/{id}/tags`, `/user`) and has no `/api/v2` routes. Setting the provider's `base_url` to
 tower gets 404s.
 
-**The community `awlsring/headscale` provider doesn't support this version.** It covers users, pre-auth keys, API keys,
+**The community `awlsring/headscale` provider doesn't officially support this version.** It covers users, pre-auth keys, API keys,
 node tags, subnet routes and the policy (the policy only with `policy.mode: database`). Its newest line, 0.5.x, last
-released 2026-03-19, supports Headscale **0.28.x**. Tower runs 0.29.4, whose API added the `auth` routes and changed the
-register endpoint. Headscale also won't downgrade to 0.28 to match it. Every Headscale minor bump would wait on a
-third-party provider release.
+released 2026-03-19, supports Headscale **0.28.x**. Creating a policy and a user with 0.5.1 worked
+against 0.29.9 in a quick test; nothing else was tried. Every Headscale minor bump could wait on a third-party provider
+release.
 
-**It would cost more than it saves, even if it were compatible:**
+**It would cost more than it saves, even where it works:**
 
 - **A standing admin credential in CI.** OpenTofu needs a Headscale API key, created by hand on the server first, that
   expires after 90 days by default. As a GitHub secret it can mint pre-auth keys, which means it can join a machine to
@@ -275,8 +293,7 @@ third-party provider release.
   Ansible deploy (which starts Headscale) runs after it. A Headscale provider in the same root module would make the VM
   and DNS apply depend on the app being up and on API compatibility after every Renovate bump. On a rebuilt VM it could
   not apply at all until Ansible had run. Avoiding that means a separate root module, state and workflow.
-- **The policy already gets the benefit.** In file mode, `policy.hujson` is reviewed in a PR, checked by
-  `headscale policy check`, and deployed like any other file.
+- **The policy would be back in git.** The provider takes it as one string in a `.tf` file, names included.
 
 **When to revisit:** the provider ships and keeps up with Headscale 0.29+ releases, *and* the tailnet grows to the point
 where users, tags or routes change often (several operators, OIDC, ACL tags per service). Then it belongs in its own

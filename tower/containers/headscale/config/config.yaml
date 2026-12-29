@@ -16,8 +16,6 @@
 #                              HEADSCALE_TLS_LETSENCRYPT_HOSTNAME=<hostname>
 #   TOWER_ACME_EMAIL        -> HEADSCALE_ACME_EMAIL (optional)
 #   TAILNET_BASE_DOMAIN     -> MagicDNS on, HEADSCALE_DNS_BASE_DOMAIN (optional)
-#   TAILNET_SUPERADMINS     -> group:superadmins in the rendered policy that
-#                              HEADSCALE_POLICY_PATH points at (optional)
 # Without the hostname headscale refuses to start (server_url must be
 # https://...).
 #
@@ -111,10 +109,12 @@ log:
   level: info
   format: text
 
-# Reloaded on restart or SIGHUP. Edit policy.hujson next to this file.
+# The access policy is in the database, not in git: it names people and the repo
+# is public. Change it on tower with `headscale policy set`. With none loaded,
+# headscale allows all traffic between all nodes; the system/headscale role
+# fails the deploy then. See tower/docs/headscale-setup.md.
 policy:
-  mode: file
-  path: /etc/headscale/policy.hujson
+  mode: database
 
 # MagicDNS is off here and switched on by the role (HEADSCALE_DNS_MAGIC_DNS)
 # only when TAILNET_BASE_DOMAIN is set: with it on and no base_domain,
