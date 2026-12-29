@@ -171,7 +171,7 @@ Things to know:
 
 - **Tag servers only.** A tag replaces the node's user, so a tagged personal device loses access to its owner's others.
 - **A tag cannot be removed on tower**, only replaced. To give a node back to its user, log it in again:
-  `tailscale up --login-server=https://<tower-hostname> --advertise-tags= --force-reauth`, plus the node's other
+  `sudo tailscale up --login-server=https://<tower-hostname> --advertise-tags= --force-reauth`, plus the node's other
   non-default flags, such as `--ssh`. If one is missing, `tailscale up` refuses and prints the full command.
 - **Ordinary sshd is separate.** This rule only governs nodes with Tailscale SSH on. Elsewhere port 22 reaches the host's
   own sshd, from every node the grants allow, and its keys decide.
