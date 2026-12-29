@@ -65,6 +65,12 @@
       "separateMajorMinor": false
     },
     {
+      "description": "Ansible collections are pinned to git sources in requirements.yml. Renovate looks github.com ones up through github-tags with the full URL as the repository name, which finds nothing; git-tags accepts the URL.",
+      "matchManagers": ["ansible-galaxy"],
+      "matchDatasources": ["github-tags"],
+      "overrideDatasource": "git-tags"
+    },
+    {
       "matchDatasources": ["terraform-provider"],
       "registryUrls": ["https://registry.opentofu.org"]
     },
