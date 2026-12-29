@@ -52,10 +52,10 @@
   when: headscale_hostname | length > 0
 
 # Fingerprint of the committed config/ directory, written into .env below.
-# Headscale reads config.yaml and policy.hujson only at start, and a change to
-# a bind-mounted file does not make compose recreate the container. A changed
-# environment does, so this is what applies a config or policy change. Any
-# other stack that bind-mounts a file from git needs the same.
+# Headscale reads config.yaml only at start, and a change to a bind-mounted file
+# does not make compose recreate the container. A changed environment does, so
+# this is what applies a config change. Any other stack that bind-mounts a file
+# from git needs the same.
 - name: Fingerprint the committed headscale config
   ansible.builtin.find:
     paths: "{{ headscale_config_src }}"
@@ -100,6 +100,27 @@
   ansible.builtin.stat:
     path: "{{ headscale_data_dir }}/db.sqlite"
   register: headscale_db
+
+# Headscale allows all traffic between all nodes when its database holds no
+# policy, and only logs that. A new server has no database yet, and no nodes.
+- name: Count the access policies in the headscale database
+  ansible.builtin.command:
+    argv:
+      - sqlite3
+      - "{{ headscale_data_dir }}/db.sqlite"
+      - "SELECT count(*) FROM policies WHERE deleted_at IS NULL AND data != '';"
+  register: headscale_policy_count
+  changed_when: false
+  when: headscale_db.stat.exists
+
+- name: Refuse to run headscale without an access policy
+  ansible.builtin.assert:
+    that: headscale_policy_count.stdout | int > 0
+    fail_msg: >-
+      The headscale database holds no access policy, so every node could reach
+      every other. Load one first: tower/docs/headscale-setup.md, "Access policy".
+    quiet: true
+  when: headscale_db.stat.exists
 
 # A snapshot is built under a hidden .partial name and renamed only once the
 # database check and key copy have succeeded, so an interrupted or failed

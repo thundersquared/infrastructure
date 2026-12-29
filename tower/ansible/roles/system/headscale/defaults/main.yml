@@ -19,7 +19,7 @@ headscale_container_name: headscale-headscale-1
 # single file by the old compose). See tasks/retire_legacy_config.yml.
 headscale_legacy_config: "{{ headscale_stack_dir }}/config.yaml"
 # The committed config directory on the controller, fingerprinted into .env so
-# a config or policy change always recreates the container.
+# a config change always recreates the container.
 headscale_config_src: "{{ playbook_dir }}/../containers/headscale/config"
 headscale_data_dir: "{{ headscale_stack_dir }}/data"
 headscale_backup_dir: "{{ headscale_stack_dir }}/backups"

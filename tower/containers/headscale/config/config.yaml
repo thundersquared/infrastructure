@@ -109,10 +109,12 @@ log:
   level: info
   format: text
 
-# Reloaded on restart or SIGHUP. Edit policy.hujson next to this file.
+# The access policy is in the database, not in git: it names people and the repo
+# is public. Change it on tower with `headscale policy set`. With none loaded,
+# headscale allows all traffic between all nodes; the system/headscale role
+# fails the deploy then. See tower/docs/headscale-setup.md.
 policy:
-  mode: file
-  path: /etc/headscale/policy.hujson
+  mode: database
 
 # MagicDNS is off here and switched on by the role (HEADSCALE_DNS_MAGIC_DNS)
 # only when TAILNET_BASE_DOMAIN is set: with it on and no base_domain,

@@ -155,8 +155,8 @@ workflow, `ci/n8n-versions-check.sh`, which fails unless web3's n8n and
 `n8nio/runners` images are pinned to the same version and the n8n sandbox
 service API, runner and sandbox images to the same release, and
 `ci/headscale-check.sh`, which runs the headscale image pinned in
-`tower/containers/headscale/docker-compose.yml` (`configtest`, `policy check`)
-against the committed config and policy and needs docker. Run it before pushing;
+`tower/containers/headscale/docker-compose.yml` (`configtest`)
+against the committed config and needs docker. Run it before pushing;
 the same failures otherwise surface as a red PR.
 
 In CI only yamllint and the n8n versions check run on every pull request. The other checks run when the
@@ -169,9 +169,10 @@ excludes (`*/containers/`, `*/terraform/`, `*/docs/`) plus Markdown. Keep
 those in step, but never mirror `.github/`, which `.ansible-lint` also
 excludes but which defines the ansible-lint job.
 
-Headscale's config and policy live in git at
-`tower/containers/headscale/config/` and are mounted read-only. Never tell
-anyone to edit them on the node. Operations, upgrades, restore, and why its
+Headscale's config lives in git at `tower/containers/headscale/config/` and is
+mounted read-only. Never tell anyone to edit it on the node. The access policy
+is the opposite: it names people, so it lives only in Headscale's database and
+is changed on tower with `headscale policy set`. Never commit it. Operations, upgrades, restore, and why its
 users and nodes are not in OpenTofu: `tower/docs/headscale-setup.md`.
 
 Configs live in `.yamllint` and `.ansible-lint`. Two things to know when

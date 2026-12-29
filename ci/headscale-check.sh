@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check tower's committed Headscale config and policy with the exact image the
+# Check tower's committed Headscale config with the exact image the
 # compose file pins.
 #
 # Headscale refuses to start on keys its deprecation list marks as removed
@@ -70,10 +70,3 @@ headscale \
   -e HEADSCALE_DNS_MAGIC_DNS=true \
   -e HEADSCALE_DNS_BASE_DOMAIN=tailnet.internal \
   configtest
-
-# The bypass flag opens a fresh SQLite database in the tmpfs instead of
-# dialling a running server; --force answers its "is headscale running?"
-# prompt.
-echo "=== headscale policy check"
-headscale policy check --bypass-grpc-and-access-database-directly --force \
-  -f /etc/headscale/policy.hujson
