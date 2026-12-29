@@ -119,9 +119,13 @@ On merge, the deploy copies the files and recreates the container, which reloads
 written into `.env` (`CONFIG_SHA256`), so a retry after an interrupted deploy still recreates it, even when the files on
 tower are already up to date.
 
-`policy.hujson` is deny-by-default: each user reaches their own devices and the `infrastructure` user's nodes, nobody
-reaches another person's devices, and every user may use exit nodes. The file explains each grant. Check what a node
-actually received with `tailscale debug netmap` (its `PacketFilter`).
+`policy.hujson` is deny-by-default: each user reaches their own devices and the servers, nobody reaches another
+person's devices, and every node may use exit nodes. Only the users in `group:superadmins` may log in over Tailscale
+SSH, and only to `tag:infra` servers ([headscale-nodes.md](headscale-nodes.md#tailscale-ssh-access)). The file explains each rule. Check
+what a node actually received with `tailscale debug netmap` (its `PacketFilter` and `SSHPolicy`).
+
+`group:superadmins` is empty in git because user names are not committed. The role fills it from the
+`TAILNET_SUPERADMINS` secret into `config/policy.rendered.hujson` on tower, which is the file Headscale loads.
 
 ---
 
@@ -232,6 +236,7 @@ Run from `/opt/containers/headscale/` on tower. Node and key commands take numer
 | Expire a pre-auth key | `docker compose exec headscale headscale preauthkeys expire --id <key-id>` |
 | List nodes | `docker compose exec headscale headscale nodes list` |
 | Rename a node | `docker compose exec headscale headscale nodes rename --identifier <node-id> <new-name>` |
+| Set a node's tags (replaces its current ones) | `docker compose exec headscale headscale nodes tag --identifier <node-id> --tags <tag:name,…>` |
 | Expire a node (forces re-login) | `docker compose exec headscale headscale nodes expire --identifier <node-id>` |
 | Delete a node | `docker compose exec headscale headscale nodes delete --identifier <node-id>` |
 | Show / approve advertised routes | `docker compose exec headscale headscale nodes list-routes` / `nodes approve-routes --identifier <node-id> --routes <cidr,…>` |

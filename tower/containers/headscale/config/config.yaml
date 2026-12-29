@@ -16,6 +16,8 @@
 #                              HEADSCALE_TLS_LETSENCRYPT_HOSTNAME=<hostname>
 #   TOWER_ACME_EMAIL        -> HEADSCALE_ACME_EMAIL (optional)
 #   TAILNET_BASE_DOMAIN     -> MagicDNS on, HEADSCALE_DNS_BASE_DOMAIN (optional)
+#   TAILNET_SUPERADMINS     -> group:superadmins in the rendered policy that
+#                              HEADSCALE_POLICY_PATH points at (optional)
 # Without the hostname headscale refuses to start (server_url must be
 # https://...).
 #

@@ -137,8 +137,9 @@ tailnet unless you also set `TS_SOCKS5_SERVER` or `TS_OUTBOUND_HTTP_PROXY_LISTEN
 
 `tailscaled` accepts everything that arrives on `tailscale0` in its own firewall chain, ahead of UFW. A host on the
 tailnet therefore exposes every port it listens on outside loopback to every node the policy allows. The committed
-policy (`tower/containers/headscale/config/policy.hujson`) lets every user reach their own devices and the nodes of the
-`infrastructure` user, so a server is reachable from every user's devices, and the servers from each other. Ports bound
+policy (`tower/containers/headscale/config/policy.hujson`) lets every user reach their own devices and the servers
+(`tag:infra`, or owned by the `infrastructure` user), so a server is reachable from every user's devices, and the servers
+from each other. Ports bound
 to `127.0.0.1`, as this repo's convention requires, stay unreachable. Change access with grants in the policy rather
 than per-host rules.
 
@@ -147,6 +148,32 @@ by user, so a server registered under a person's user is visible only to that pe
 
 Exit nodes are the exception. Every user may use exit nodes (`autogroup:internet`), so an approved exit node is offered
 to every user whoever owns it, including a person's own device. Only approve exit nodes that everyone may use.
+
+### Tailscale SSH access
+
+Only the users in the policy's `group:superadmins` may log in over Tailscale SSH, from any of their own devices, as any
+account including root, and only to servers tagged `tag:infra`.
+
+1. List the superadmins' Headscale user names, separated by spaces, in the `TAILNET_SUPERADMINS` secret (environment
+   `tower`) and run the tower deploy. Never add `infrastructure`: servers could then log in to each other.
+2. Tag each server that should accept them, on tower from `/opt/containers/headscale/`. The policy that defines the tag
+   must be deployed first:
+
+   ```bash
+   docker compose exec headscale headscale nodes list        # note the server's ID
+   docker compose exec headscale headscale nodes tag --identifier <server-id> --tags tag:infra
+   ```
+
+3. On the server, turn Tailscale SSH on with `sudo tailscale set --ssh`. System-level client only: in the container
+   stack it would open a shell in the container, not on the host.
+
+Things to know:
+
+- **Tag servers only.** A tag replaces the node's user, so a tagged personal device loses access to its owner's others.
+- **A tag cannot be removed on tower**, only replaced. To give a node back to its user, log it in again:
+  `tailscale up --login-server=https://<tower-hostname> --advertise-tags= --force-reauth`.
+- **Ordinary sshd is separate.** This rule only governs nodes with Tailscale SSH on. Elsewhere port 22 reaches the host's
+  own sshd, from every node the grants allow, and its keys decide.
 
 ### Verify the node is registered
 

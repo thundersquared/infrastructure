@@ -171,7 +171,8 @@ excludes but which defines the ansible-lint job.
 
 Headscale's config and policy live in git at
 `tower/containers/headscale/config/` and are mounted read-only. Never tell
-anyone to edit them on the node. Operations, upgrades, restore, and why its
+anyone to edit them on the node. The policy's `group:superadmins` stays empty in
+git; the role fills it from the `TAILNET_SUPERADMINS` secret. Operations, upgrades, restore, and why its
 users and nodes are not in OpenTofu: `tower/docs/headscale-setup.md`.
 
 Configs live in `.yamllint` and `.ansible-lint`. Two things to know when

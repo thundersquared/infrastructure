@@ -10,11 +10,14 @@
 //
 // People's devices are registered under their own Headscale user; servers
 // (the containers/tailscale stack, home servers) under the shared
-// "infrastructure" user. The rules below give:
+// "infrastructure" user. A server that superadmins may log in to over Tailscale
+// SSH is also tagged tag:infra, on tower with `headscale nodes tag`. The tag
+// replaces its user: it no longer matches autogroup:member or infrastructure@,
+// so the grants name both. The rules below give:
 //
-//   - every user: their own devices, and the infrastructure nodes
-//   - infrastructure nodes: each other (they are all one user, so this is the
-//     autogroup:self rule); they cannot open connections to people's devices,
+//   - every user: their own devices, and the servers
+//   - group:superadmins: Tailscale SSH to the tag:infra servers, on top
+//   - servers: each other; they cannot open connections to people's devices,
 //     but replies to connections those devices open are allowed
 //   - nobody: another person's devices
 //
@@ -23,8 +26,18 @@
 //
 // Syntax: https://tailscale.com/docs/features/access-control/grants
 {
+  // Always empty in git: the system/headscale role replaces this exact text with
+  // the users in the TAILNET_SUPERADMINS environment secret.
+  "groups": {
+    "group:superadmins": [],
+  },
+  // No owners: nodes cannot claim the tag with --advertise-tags, only the CLI
+  // on tower assigns it.
+  "tagOwners": {
+    "tag:infra": [],
+  },
   "grants": [
-    // Own devices, for every user, infrastructure included. On v0.29.x,
+    // Own devices, for every user, untagged servers included. On v0.29.x,
     // restart headscale after creating or renaming a user, or this rule's
     // filters are not recomputed for them (fixed upstream in #3501, 0.30.0).
     {
@@ -32,17 +45,29 @@
       "dst": ["autogroup:self"],
       "ip": ["*"],
     },
-    // People reach the servers.
+    // People and servers reach the servers, tagged or not yet.
     {
-      "src": ["autogroup:member"],
-      "dst": ["infrastructure@"],
+      "src": ["autogroup:member", "tag:infra"],
+      "dst": ["infrastructure@", "tag:infra"],
       "ip": ["*"],
     },
     // Exit nodes: once grants exist, using one needs autogroup:internet.
     {
-      "src": ["autogroup:member"],
+      "src": ["autogroup:member", "tag:infra"],
       "dst": ["autogroup:internet"],
       "ip": ["*"],
+    },
+  ],
+  // Tailscale SSH (nodes running `tailscale set --ssh`). Everything not listed
+  // is denied. Headscale rejects infrastructure@ as a destination here, so
+  // servers need the tag. This does not govern a server's own sshd, which the
+  // grants above leave reachable.
+  "ssh": [
+    {
+      "action": "accept",
+      "src": ["group:superadmins"],
+      "dst": ["tag:infra"],
+      "users": ["root", "autogroup:nonroot"],
     },
   ],
 }
