@@ -63,6 +63,13 @@ again, or go back to nginx as described below.
   one that does not become healthy. `docker compose up -d` by hand stops all
   changed nodes at once. To do it by hand, run
   `docker compose up -d --wait <service>` for one node after the other.
+- **New permissions** reach the default roles by themselves. `stalwart-5` is
+  upgraded last and adds them on startup (`STALWART_UPDATE_ROLE_PERMISSIONS`);
+  the deploy then replaces the other nodes once more, because they cache roles.
+  To keep a permission out of a default role, disable it in the role: one that is
+  only removed comes back when `stalwart-5` restarts.
+- **Going back to an older version** can break logins: it cannot read roles that
+  hold permissions it does not know. Remove those from the default roles first.
 - **Every deploy ends with a port check** and fails when a public port does not
   answer: Stalwart must reply over HTTP and complete a TLS handshake on the other
   ports. It runs on the host, so it does not test the firewall. The ports are in
