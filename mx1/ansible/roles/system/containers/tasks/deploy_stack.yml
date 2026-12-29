@@ -20,22 +20,6 @@
   register: rolling_result
   when: not item.value.env_file or (item.value.env_file and env_stat.stat.exists)
 
-- name: Refresh services after the last rolling one changed
-  community.docker.docker_compose_v2:
-    project_src: "/opt/containers/{{ item.key }}"
-    services: ["{{ service }}"]
-    state: "{{ item.value.state }}"
-    recreate: always
-    # Leave the databases alone.
-    dependencies: false
-    wait: true
-  loop: "{{ item.value.refresh | default([]) }}"
-  loop_control:
-    loop_var: service
-    break_when: refresh_result is failed
-  register: refresh_result
-  when: (rolling_result.results | default([]) | last | default({})) is changed
-
 - name: Deploy stack
   community.docker.docker_compose_v2:
     project_src: "/opt/containers/{{ item.key }}"

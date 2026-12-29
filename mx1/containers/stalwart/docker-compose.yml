@@ -87,6 +87,10 @@ services:
     environment:
       # Node ids are leased by hostname, so it must be unique and stable.
       STALWART_HOSTNAME: stalwart
+      # Adds the permissions a new version introduces to the default roles. Only
+      # on the node that the deploy upgrades first: the others load the updated
+      # roles when their turn comes.
+      STALWART_UPDATE_ROLE_PERMISSIONS: "true"
     volumes:
       - stalwart-etc:/etc/stalwart
       - stalwart-var:/var/lib/stalwart
@@ -137,10 +141,6 @@ services:
     environment:
       STALWART_HOSTNAME: stalwart-5
       STALWART_ROLE: worker
-      # Adds the permissions a new version introduces to the default roles. Only
-      # on the node that the deploy upgrades last: older versions cannot read
-      # the new permissions and refuse logins.
-      STALWART_UPDATE_ROLE_PERMISSIONS: "true"
     volumes:
       - stalwart-etc:/etc/stalwart:ro
       - stalwart-var-5:/var/lib/stalwart
