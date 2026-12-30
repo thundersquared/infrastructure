@@ -60,7 +60,7 @@ entries:
         }
 
         brand = Brand.objects.filter(pk=event.brand.get("pk")).first()
-        brand_title = brand.branding_title.removesuffix(" Identity") if brand else "authentik"
+        brand_title = brand.branding_title if brand else "authentik"
         alert = request.context.get("alert") or ("device" if method_args.get("known_device") is False else "")
         own = recipient.pk == event.user.get("pk")
         username = event.user.get("username")

@@ -9,4 +9,6 @@ Sign-in details
 {% endfor %}
 {% if own %}Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.{% else %}If they don't recognize it, reset their password and end their sessions.{% endif %}
 {{ url }}
+
+© {% now "Y" %} {{ brand_title }}
 {% endautoescape %}

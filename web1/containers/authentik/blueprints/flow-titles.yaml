@@ -21,12 +21,12 @@ entries:
 
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__icontains, authentik]]
+      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__iregex, authentik|identity]]
     identifiers:
       slug: default-source-authentication
     attrs:
-      name: studios04 identity
-      title: studios04 identity
+      name: Welcome to studios04!
+      title: Welcome to studios04!
 
   - model: authentik_flows.flow
     conditions:
