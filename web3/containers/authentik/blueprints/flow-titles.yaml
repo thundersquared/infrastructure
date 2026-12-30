@@ -1,8 +1,8 @@
 ---
 # Replaces "authentik" in the titles that users see during login. Upgrades apply
 # authentik's default blueprints again, which puts the original titles back, so
-# each entry runs whenever its title mentions authentik, or "Identity", which the
-# brand used to have in its name
+# each entry runs whenever its title mentions authentik or the brand's old name,
+# "thundersquared Identity"
 version: 1
 metadata:
   name: Flow titles
@@ -13,7 +13,7 @@ context:
 entries:
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, default-authentication-flow], [title__iregex, authentik|identity]]
+      - !Find [authentik_flows.flow, [slug, default-authentication-flow], [title__iregex, authentik|thundersquared identity]]
     identifiers:
       slug: default-authentication-flow
     attrs:
@@ -22,7 +22,7 @@ entries:
 
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__iregex, authentik|identity]]
+      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__iregex, authentik|thundersquared identity]]
     identifiers:
       slug: default-source-authentication
     attrs:
@@ -31,7 +31,7 @@ entries:
 
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, default-source-enrollment], [title__iregex, authentik|identity]]
+      - !Find [authentik_flows.flow, [slug, default-source-enrollment], [title__iregex, authentik|thundersquared identity]]
     identifiers:
       slug: default-source-enrollment
     attrs:
@@ -40,7 +40,7 @@ entries:
 
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, initial-setup], [title__iregex, authentik|identity]]
+      - !Find [authentik_flows.flow, [slug, initial-setup], [title__iregex, authentik|thundersquared identity]]
     identifiers:
       slug: initial-setup
     attrs:
@@ -48,7 +48,7 @@ entries:
 
   - model: authentik_stages_prompt.prompt
     conditions:
-      - !Find [authentik_stages_prompt.prompt, [name, initial-setup-field-header], [initial_value__iregex, authentik|identity]]
+      - !Find [authentik_stages_prompt.prompt, [name, initial-setup-field-header], [initial_value__iregex, authentik|thundersquared identity]]
     identifiers:
       name: initial-setup-field-header
     attrs:

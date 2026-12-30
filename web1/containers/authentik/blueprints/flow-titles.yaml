@@ -21,7 +21,7 @@ entries:
 
   - model: authentik_flows.flow
     conditions:
-      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__iregex, authentik|identity]]
+      - !Find [authentik_flows.flow, [slug, default-source-authentication], [title__iregex, authentik|studios04 identity]]
     identifiers:
       slug: default-source-authentication
     attrs:
