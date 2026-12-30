@@ -16,6 +16,15 @@
     mode: "0755"
   notify: Restart OpenCloud
 
+- name: Copy Authentik email templates to remote node
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../containers/authentik/custom-templates/"
+    dest: /opt/containers/authentik/custom-templates/
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart Authentik worker
+
 - name: Copy containers directory to remote node
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../containers/"

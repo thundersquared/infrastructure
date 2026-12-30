@@ -13,3 +13,12 @@
   ansible.builtin.command:
     cmd: systemctl try-restart opencloud.service
   changed_when: false
+
+# The worker sends the emails and keeps their templates in memory
+- name: Restart Authentik worker
+  community.docker.docker_compose_v2:
+    project_src: /opt/containers/authentik
+    services:
+      - worker
+    state: restarted
+  when: authentik_env_file.stat.exists

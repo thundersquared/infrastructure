@@ -4,3 +4,12 @@
     project_src: "/opt/containers/{{ item }}"
     state: restarted
   loop: "{{ compose_files | default([]) }}"
+
+# The worker sends the emails and keeps their templates in memory
+- name: Restart Authentik worker
+  community.docker.docker_compose_v2:
+    project_src: /opt/containers/authentik
+    services:
+      - worker
+    state: restarted
+  when: authentik_env_file.stat.exists
