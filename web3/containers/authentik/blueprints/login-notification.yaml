@@ -1,9 +1,9 @@
 ---
-# Sends branded emails for logins, new devices and unusual locations. authentik's
-# email transport hands its template the event as one string, so the policy sends
-# custom-templates/email/login_notification.html itself with the event's fields.
-# "Email on Login" runs the policy directly. The two alerts also notify in
-# authentik's UI, so their local transports call it once per recipient
+# Sends branded emails to users about their own logins, new devices and unusual
+# locations. authentik's email transport hands its template the event as one string,
+# so the policy sends custom-templates/email/login_notification.html itself with the
+# event's fields. "Email on Login" runs the policy directly. The location alert also
+# notifies in authentik's UI, so its local transport calls the policy
 version: 1
 metadata:
   name: Login notification
@@ -26,9 +26,8 @@ entries:
         if not event or event.action != "login":
             return False
 
-        # The alert transports pass "recipient" and "alert"
-        recipient = request.context.get("recipient") or User.objects.filter(pk=event.user.get("pk")).first()
-        if not recipient or not recipient.email:
+        user = User.objects.filter(pk=event.user.get("pk")).first()
+        if not user or not user.email:
             return False
 
         agent = user_agent_parser.Parse(event.context.get("http_request", {}).get("user_agent", ""))
@@ -61,35 +60,29 @@ entries:
 
         brand = Brand.objects.filter(pk=event.brand.get("pk")).first()
         brand_title = brand.branding_title if brand else "authentik"
+        # The location alert's transport passes "alert"
         alert = request.context.get("alert") or ("device" if method_args.get("known_device") is False else "")
-        own = recipient.pk == event.user.get("pk")
-        username = event.user.get("username")
-        account = "your account" if own else f"{username}'s account"
         headline = {
-            "device": f"New device signed in to {account}",
-            "location": f"Unusual sign-in location for {account}",
-        }.get(alert, f"New sign-in to {account}")
+            "device": "New device signed in to your account",
+            "location": "Unusual sign-in location for your account",
+        }.get(alert, "New sign-in to your account")
         base_url = get_system_settings().base_url.rstrip("/")
-        path = "/if/user/#/settings" if own else f"/if/admin/#/identity/users/{event.user.get('pk')}"
 
         ak_send_email(
-            (recipient.name, recipient.email),
+            (user.name, user.email),
             f"{brand_title}: {headline[0].lower()}{headline[1:]}",
             template="email/login_notification.html",
             context={
                 "brand_title": brand_title,
                 "headline": headline,
-                "email": event.user.get("email") or username,
-                "account": account,
-                "username": username,
-                "own": own,
+                "email": user.email,
                 "alert": alert,
                 "time": event.created.astimezone(ZoneInfo("Europe/Rome")).strftime("%-d %B %Y at %H:%M %Z"),
                 "device": device,
                 "location": location,
                 "details": {label: value for label, value in details.items() if value},
                 "base_url": base_url,
-                "url": base_url + path,
+                "url": f"{base_url}/if/user/#/settings",
             },
         )
 
@@ -108,51 +101,26 @@ entries:
     attrs:
       policy: !KeyOf send-login-email
 
-  - model: authentik_events.notificationwebhookmapping
-    id: device-alert-mapping
+  # Removes the new device alert that admins used to get
+  - model: authentik_events.notificationrule
+    state: absent
     identifiers:
-      name: Send new device alert email
-    attrs:
-      expression: |
-        # An admin's own new device is already covered by "Email on Login"
-        if notification.user.pk != notification.event.user.get("pk"):
-            ak_call_policy("Send login email", event=notification.event, recipient=notification.user, alert="device")
+      name: Unknown Device Login Alert
 
   - model: authentik_events.notificationtransport
-    id: device-alert-transport
+    state: absent
     identifiers:
       name: New device alert
-    attrs:
-      mode: local
-      webhook_mapping_body: !KeyOf device-alert-mapping
+
+  - model: authentik_events.notificationwebhookmapping
+    state: absent
+    identifiers:
+      name: Send new device alert email
 
   - model: authentik_policies_expression.expressionpolicy
-    id: unknown-device
+    state: absent
     identifiers:
       name: Unknown Device Login Alert
-    attrs:
-      expression: |
-        event = request.context.get("event")
-        if not event or event.action != "login":
-            return False
-        return (event.context.get("auth_method_args") or {}).get("known_device") is False
-
-  - model: authentik_events.notificationrule
-    id: unknown-device-alert
-    identifiers:
-      name: Unknown Device Login Alert
-    attrs:
-      severity: alert
-      destination_group: !Find [authentik_core.group, [name, authentik Admins]]
-      transports:
-        - !KeyOf device-alert-transport
-
-  - model: authentik_policies.policybinding
-    identifiers:
-      target: !KeyOf unknown-device-alert
-      order: 0
-    attrs:
-      policy: !KeyOf unknown-device
 
   - model: authentik_events.notificationwebhookmapping
     id: location-alert-mapping
@@ -160,7 +128,7 @@ entries:
       name: Send unusual location alert email
     attrs:
       expression: |
-        ak_call_policy("Send login email", event=notification.event, recipient=notification.user, alert="location")
+        ak_call_policy("Send login email", event=notification.event, alert="location")
 
   - model: authentik_events.notificationtransport
     id: location-alert-transport
