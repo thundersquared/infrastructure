@@ -1,0 +1,216 @@
+---
+# Sends branded emails for logins, new devices and unusual locations. authentik's
+# email transport hands its template the event as one string, so the policy sends
+# custom-templates/email/login_notification.html itself with the event's fields.
+# "Email on Login" runs the policy directly. The two alerts also notify in
+# authentik's UI, so their local transports call it once per recipient
+version: 1
+metadata:
+  name: Login notification
+entries:
+  - model: authentik_policies_expression.expressionpolicy
+    id: send-login-email
+    identifiers:
+      name: Send login email
+    attrs:
+      expression: |
+        from zoneinfo import ZoneInfo
+
+        from authentik.admin.utils import get_system_settings
+        from authentik.brands.models import Brand
+        from authentik.core.models import User
+        from django_countries import countries
+        from ua_parser import user_agent_parser
+
+        event = request.context.get("event")
+        if not event or event.action != "login":
+            return False
+
+        # The alert transports pass "recipient" and "alert"
+        recipient = request.context.get("recipient") or User.objects.filter(pk=event.user.get("pk")).first()
+        if not recipient or not recipient.email:
+            return False
+
+        agent = user_agent_parser.Parse(event.context.get("http_request", {}).get("user_agent", ""))
+        browser = agent["user_agent"]["family"]
+        system = agent["os"]["family"].replace("Mac OS X", "macOS")
+        known = [name for name in (browser, system) if name != "Other"]
+        device = " on ".join(known) or "Unknown device"
+
+        geo = event.context.get("geo") or {}
+        country = countries.name(geo.get("country") or "")
+        location = ", ".join(part for part in (geo.get("city"), country) if part)
+
+        method_args = event.context.get("auth_method_args") or {}
+        method = event.context.get("auth_method") or ""
+        # "auth_mfa" only says that a device was used, and mfa_devices names it
+        labels = {"auth_mfa": "", "auth_webauthn_pwl": "Passkey", "ldap": "LDAP"}
+        methods = [
+            (event.context.get("source") or {}).get("name"),
+            labels.get(method, method.replace("_", " ").capitalize()),
+            *(device["name"] for device in method_args.get("mfa_devices", [])),
+        ]
+
+        details = {
+            "Device": device,
+            "Approximate location": location,
+            "Network": (event.context.get("asn") or {}).get("as_org"),
+            "IP address": event.client_ip,
+            "Sign-in method": " + ".join(name for name in methods if name),
+        }
+
+        brand = Brand.objects.filter(pk=event.brand.get("pk")).first()
+        brand_title = brand.branding_title.removesuffix(" Identity") if brand else "authentik"
+        alert = request.context.get("alert") or ("device" if method_args.get("known_device") is False else "")
+        own = recipient.pk == event.user.get("pk")
+        username = event.user.get("username")
+        account = "your account" if own else f"{username}'s account"
+        headline = {
+            "device": f"New device signed in to {account}",
+            "location": f"Unusual sign-in location for {account}",
+        }.get(alert, f"New sign-in to {account}")
+        base_url = get_system_settings().base_url.rstrip("/")
+        path = "/if/user/#/settings" if own else f"/if/admin/#/identity/users/{event.user.get('pk')}"
+
+        ak_send_email(
+            (recipient.name, recipient.email),
+            f"{brand_title}: {headline[0].lower()}{headline[1:]}",
+            template="email/login_notification.html",
+            context={
+                "brand_title": brand_title,
+                "headline": headline,
+                "email": event.user.get("email") or username,
+                "account": account,
+                "username": username,
+                "own": own,
+                "alert": alert,
+                "time": event.created.astimezone(ZoneInfo("Europe/Rome")).strftime("%-d %B %Y at %H:%M %Z"),
+                "device": device,
+                "location": location,
+                "details": {label: value for label, value in details.items() if value},
+                "base_url": base_url,
+                "url": base_url + path,
+            },
+        )
+
+        # The email is already on its way, so the rule must not send its own
+        return False
+
+  - model: authentik_events.notificationrule
+    id: email-on-login
+    identifiers:
+      name: Email on Login
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf email-on-login
+      order: 0
+    attrs:
+      policy: !KeyOf send-login-email
+
+  - model: authentik_events.notificationwebhookmapping
+    id: device-alert-mapping
+    identifiers:
+      name: Send new device alert email
+    attrs:
+      expression: |
+        # An admin's own new device is already covered by "Email on Login"
+        if notification.user.pk != notification.event.user.get("pk"):
+            ak_call_policy("Send login email", event=notification.event, recipient=notification.user, alert="device")
+
+  - model: authentik_events.notificationtransport
+    id: device-alert-transport
+    identifiers:
+      name: New device alert
+    attrs:
+      mode: local
+      webhook_mapping_body: !KeyOf device-alert-mapping
+
+  - model: authentik_policies_expression.expressionpolicy
+    id: unknown-device
+    identifiers:
+      name: Unknown Device Login Alert
+    attrs:
+      expression: |
+        event = request.context.get("event")
+        if not event or event.action != "login":
+            return False
+        return (event.context.get("auth_method_args") or {}).get("known_device") is False
+
+  - model: authentik_events.notificationrule
+    id: unknown-device-alert
+    identifiers:
+      name: Unknown Device Login Alert
+    attrs:
+      severity: alert
+      destination_group: !Find [authentik_core.group, [name, authentik Admins]]
+      transports:
+        - !KeyOf device-alert-transport
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf unknown-device-alert
+      order: 0
+    attrs:
+      policy: !KeyOf unknown-device
+
+  - model: authentik_events.notificationwebhookmapping
+    id: location-alert-mapping
+    identifiers:
+      name: Send unusual location alert email
+    attrs:
+      expression: |
+        ak_call_policy("Send login email", event=notification.event, recipient=notification.user, alert="location")
+
+  - model: authentik_events.notificationtransport
+    id: location-alert-transport
+    identifiers:
+      name: Unusual location alert
+    attrs:
+      mode: local
+      webhook_mapping_body: !KeyOf location-alert-mapping
+
+  # A GeoIP policy cannot do this: notification rules give it no location, and it
+  # passes for usual locations instead of unusual ones
+  - model: authentik_policies_expression.expressionpolicy
+    id: unusual-location
+    identifiers:
+      name: Unusual login location
+    attrs:
+      expression: |
+        from authentik.events.models import Event
+        from geopy import distance
+
+        event = request.context.get("event")
+        if not event or event.action != "login":
+            return False
+
+        def position(login):
+            geo = login.context.get("geo") or {}
+            return (geo["lat"], geo["long"]) if geo.get("lat") is not None and geo.get("long") is not None else None
+
+        current = position(event)
+        if not current:
+            return False
+
+        earlier = Event.objects.filter(action="login", user__pk=event.user.get("pk"), created__lt=event.created)
+        known = [place for place in map(position, earlier.order_by("-created")[:100]) if place]
+        # A first login has nothing to compare with
+        return bool(known) and all(distance.geodesic(place, current).km > 150 for place in known)
+
+  - model: authentik_events.notificationrule
+    id: suspicious-location
+    identifiers:
+      name: Email on Suspicious Location Login
+    attrs:
+      severity: alert
+      destination_event_user: true
+      transports:
+        - !KeyOf location-alert-transport
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf suspicious-location
+      order: 0
+    attrs:
+      policy: !KeyOf unusual-location

@@ -30,6 +30,8 @@ services:
     volumes:
       - ./data:/data
       - ./custom-templates:/templates
+      # Served at /static/dist/assets/email/ for the images in custom-templates
+      - ./email-assets:/web/dist/assets/email:ro
     env_file:
       - .env
     ports:
@@ -49,6 +51,7 @@ services:
     volumes:
       - ./data:/data
       - ./custom-templates:/templates
+      - ./blueprints:/blueprints/custom:ro
       - ./certs:/certs
       - /var/run/docker.sock:/var/run/docker.sock
     env_file:
