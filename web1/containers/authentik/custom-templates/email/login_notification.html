@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>{{ headline }}</title>
+    <style>
+      :root { color-scheme: light dark; }
+      a { color: #7f49eb; }
+      @media (max-width: 480px) {
+        .outer { padding: 0 !important; }
+        .card { border: 0 !important; border-radius: 0 !important; padding: 32px 20px !important; }
+      }
+      @media (prefers-color-scheme: dark) {
+        body, .outer { background-color: #131314 !important; }
+        .card { background-color: #1e1f20 !important; border-color: #444746 !important; }
+        .logo-light { display: none !important; }
+        .logo-dark { display: inline-block !important; }
+        .text { color: #e3e3e3 !important; }
+        .muted { color: #c4c7c5 !important; }
+        .divider { border-color: #444746 !important; }
+        .details { background-color: #282a2c !important; }
+        .info { background-color: #35235e !important; color: #e4d9fc !important; }
+        .info-icon { background-color: #c4a9ff !important; color: #2a1259 !important; }
+        .warning { background-color: #4a3200 !important; color: #ffdf99 !important; }
+        .warning-icon { background-color: #ffbb29 !important; color: #402d00 !important; }
+        a { color: #c4a9ff; }
+        .button { background-color: #c4a9ff !important; color: #2a1259 !important; }
+      }
+    </style>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #ffffff; font-family: 'Google Sans', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+    <div style="display: none; max-height: 0; overflow: hidden;">{{ device }}{% if location %}, {{ location }}{% endif %}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td class="outer" align="center" style="padding: 32px 16px; background-color: #ffffff;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px;">
+            <tr>
+              <td class="card" style="padding: 40px; background-color: #ffffff; border: 1px solid #dadce0; border-radius: 12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td class="text" align="center" style="font-size: 20px; line-height: 28px; font-weight: 700; color: #1f1f1f;">
+                      <img class="logo-light" src="{{ base_url }}/static/dist/assets/email/logo.png" width="184" alt="{{ brand_title }}" style="display: inline-block; width: 184px; height: auto; border: 0;">
+                      <!--[if !mso]><!-->
+                      <img class="logo-dark" src="{{ base_url }}/static/dist/assets/email/logo-white.png" width="184" alt="{{ brand_title }}" style="display: none; width: 184px; height: auto; border: 0;">
+                      <!--<![endif]-->
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="text" align="center" style="padding-top: 20px; font-size: 24px; line-height: 32px; color: #1f1f1f;">{{ headline }}</td>
+                  </tr>
+                  <tr>
+                    <td class="muted" align="center" style="padding-top: 12px; font-size: 14px; line-height: 20px; color: #444746;">{{ email }}</td>
+                  </tr>
+                  <tr>
+                    <td class="divider" style="padding-top: 28px; border-bottom: 1px solid #dadce0; font-size: 0; line-height: 0;">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top: 28px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td class="{% if alert %}warning{% else %}info{% endif %}" style="padding: 16px 20px; border-radius: 12px; font-size: 14px; line-height: 20px; {% if alert %}background-color: #ffefc9; color: #402d00;{% else %}background-color: #ece4fd; color: #2a1259;{% endif %}">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                              <tr>
+                                <td width="36" valign="top">
+                                  <div class="{% if alert %}warning-icon{% else %}info-icon{% endif %}" style="width: 20px; height: 20px; border-radius: 10px; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center; color: #ffffff; background-color: {% if alert %}#8a5a00{% else %}#7f49eb{% endif %};">{% if alert %}!{% else %}i{% endif %}</div>
+                                </td>
+                                <td>
+                                  {% if alert %}Someone signed in to {{ account }} from {% if alert == "device" %}a device we haven't seen before{% else %}an unusual location{% endif %} on <strong>{{ time }}</strong>.{% else %}You signed in to your account on <strong>{{ time }}</strong>.{% endif %}
+                                  <div style="padding-top: 12px;">{% if own %}If this was you, you don't need to do anything.{% else %}If {{ username }} recognizes this sign-in, you don't need to do anything.{% endif %}</div>
+                                </td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding-top: 24px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td class="details" style="padding: 20px 24px 24px; background-color: #faf8fe; border-radius: 20px;">
+                            <div class="text" style="font-size: 14px; line-height: 20px; font-weight: 700; color: #1f1f1f;">Sign-in details</div>
+                            {% for label, value in details.items %}
+                            <div class="muted" style="padding-top: 16px; font-size: 12px; line-height: 16px; color: #444746;">{{ label }}</div>
+                            <div class="text" style="font-size: 14px; line-height: 20px; color: #1f1f1f; word-break: break-word;">{{ value }}</div>
+                            {% endfor %}
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="muted" style="padding-top: 28px; font-size: 14px; line-height: 20px; color: #444746;">{% if own %}Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.{% else %}If they don't recognize it, reset their password and end their sessions.{% endif %}</td>
+                  </tr>
+                  <tr>
+                    <td align="center" style="padding-top: 28px;">
+                      <a class="button" href="{{ url }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 28px; border-radius: 24px; background-color: #7f49eb; color: #ffffff; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none;">Review {{ account }}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="muted" align="center" style="padding: 20px 16px 0; font-size: 12px; line-height: 16px; color: #444746;">{% if own %}You received this email because someone signed in to your {{ brand_title }} account.{% else %}You received this email because you get sign-in alerts for {{ brand_title }}.{% endif %} Locations are approximate and based on the IP address.</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
