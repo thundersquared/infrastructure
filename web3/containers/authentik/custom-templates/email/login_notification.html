@@ -68,8 +68,8 @@
                                   <div class="{% if alert %}warning-icon{% else %}info-icon{% endif %}" style="width: 20px; height: 20px; border-radius: 10px; font-size: 13px; line-height: 20px; font-weight: 700; text-align: center; color: #ffffff; background-color: {% if alert %}#8a5a00{% else %}#0044ff{% endif %};">{% if alert %}!{% else %}i{% endif %}</div>
                                 </td>
                                 <td>
-                                  {% if alert %}Someone signed in to {{ account }} from {% if alert == "device" %}a device we haven't seen before{% else %}an unusual location{% endif %} on <strong>{{ time }}</strong>.{% else %}You signed in to your account on <strong>{{ time }}</strong>.{% endif %}
-                                  <div style="padding-top: 12px;">{% if own %}If this was you, you don't need to do anything.{% else %}If {{ username }} recognizes this sign-in, you don't need to do anything.{% endif %}</div>
+                                  {% if alert %}Someone signed in to your account from {% if alert == "device" %}a device we haven't seen before{% else %}an unusual location{% endif %} on <strong>{{ time }}</strong>.{% else %}You signed in to your account on <strong>{{ time }}</strong>.{% endif %}
+                                  <div style="padding-top: 12px;">If this was you, you don't need to do anything.</div>
                                 </td>
                               </tr>
                             </table>
@@ -94,18 +94,18 @@
                     </td>
                   </tr>
                   <tr>
-                    <td class="muted" style="padding-top: 28px; font-size: 14px; line-height: 20px; color: #444746;">{% if own %}Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.{% else %}If they don't recognize it, reset their password and end their sessions.{% endif %}</td>
+                    <td class="muted" style="padding-top: 28px; font-size: 14px; line-height: 20px; color: #444746;">Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.</td>
                   </tr>
                   <tr>
                     <td align="center" style="padding-top: 28px;">
-                      <a class="button" href="{{ url }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 28px; border-radius: 24px; background-color: #0044ff; color: #ffffff; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none;">Review {{ account }}</a>
+                      <a class="button" href="{{ url }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 28px; border-radius: 24px; background-color: #0044ff; color: #ffffff; font-size: 14px; line-height: 20px; font-weight: 700; text-decoration: none;">Review your account</a>
                     </td>
                   </tr>
                 </table>
               </td>
             </tr>
             <tr>
-              <td class="muted" align="center" style="padding: 20px 16px 32px; font-size: 12px; line-height: 16px; color: #444746;">{% if own %}You received this email because someone signed in to your {{ brand_title }} account.{% else %}You received this email because you get sign-in alerts for {{ brand_title }}.{% endif %} Locations are approximate and based on the IP address.
+              <td class="muted" align="center" style="padding: 20px 16px 32px; font-size: 12px; line-height: 16px; color: #444746;">You received this email because someone signed in to your {{ brand_title }} account. Locations are approximate and based on the IP address.
                 <div style="padding-top: 12px;">&copy; {% now "Y" %} {{ brand_title }}</div>
               </td>
             </tr>

@@ -1,13 +1,13 @@
 {% autoescape off %}{{ headline }}
 {{ email }}
 
-{% if alert %}Someone signed in to {{ account }} from {% if alert == "device" %}a device we haven't seen before{% else %}an unusual location{% endif %} on {{ time }}.{% else %}You signed in to your account on {{ time }}.{% endif %}
-{% if own %}If this was you, you don't need to do anything.{% else %}If {{ username }} recognizes this sign-in, you don't need to do anything.{% endif %}
+{% if alert %}Someone signed in to your account from {% if alert == "device" %}a device we haven't seen before{% else %}an unusual location{% endif %} on {{ time }}.{% else %}You signed in to your account on {{ time }}.{% endif %}
+If this was you, you don't need to do anything.
 
 Sign-in details
 {% for label, value in details.items %}{{ label }}: {{ value }}
 {% endfor %}
-{% if own %}Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.{% else %}If they don't recognize it, reset their password and end their sessions.{% endif %}
+Don't recognize this sign-in? Change your password and sign out of any sessions you don't recognize.
 {{ url }}
 
 © {% now "Y" %} {{ brand_title }}
