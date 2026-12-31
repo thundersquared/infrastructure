@@ -33,7 +33,7 @@ services:
       - n8n
 
   n8n:
-    image: ghcr.io/thundersquared/n8n:3.7.6@sha256:c7359daec10af9db9efaa80027da9f4a9a0aaee2d8316950070af23ffb141a4a
+    image: ghcr.io/thundersquared/n8n:3.7.8@sha256:9437786306453db9282294a57099c22d325fa8fd43bddde52fde15bb813e0a90
     restart: unless-stopped
     # n8n waits up to 30 s for running executions on SIGTERM; Docker kills it after 10 s by default.
     stop_grace_period: 35s
