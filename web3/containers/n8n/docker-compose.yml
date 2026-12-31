@@ -58,7 +58,7 @@ services:
       - app-infra
 
   runner:
-    image: n8nio/runners:3.7.6@sha256:1f05131bfb134baeb44e393528e178e5d3e85457fa1b47312c089198035f0c44
+    image: n8nio/runners:3.7.8@sha256:8e7d426c1de67674d91c4c27edd6e033c5f7fa4ad94ee654ef69c83654084093
     restart: unless-stopped
     cap_drop:
       - ALL
