@@ -1,0 +1,130 @@
+---
+# SMSGate private server (backend + worker), its web dashboard and the
+# Telegram bridge. Service names are prefixed because app-infra already has
+# other stacks' "server"/"worker" services; dashboard and bridge reach the
+# backend as http://smsgate:3000 over app-infra.
+services:
+  db:
+    image: mariadb:13.1.2@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c
+    restart: unless-stopped
+    # Data-store image: exempt from cap_drop / no-new-privileges. The
+    # entrypoint runs as root and uses gosu (needs SETUID/SETGID).
+    env_file:
+      - .env.db
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - smsgate
+
+  smsgate:
+    image: ghcr.io/android-sms-gateway/server:v1.54.1@sha256:8b28f1ccee435cd22d66ba642d0dc7f0cf6da7e9d4f73137be05896e08703c33  # yamllint disable-line rule:line-length
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3010:3000"
+    env_file:
+      - .env
+    environment:
+      HTTP__LISTEN: 0.0.0.0:3000
+      DATABASE__HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - smsgate
+      - app-infra
+
+  smsgate-worker:
+    image: ghcr.io/android-sms-gateway/server:v1.54.1@sha256:8b28f1ccee435cd22d66ba642d0dc7f0cf6da7e9d4f73137be05896e08703c33  # yamllint disable-line rule:line-length
+    restart: unless-stopped
+    command: ["/app/app", "worker"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - .env
+    environment:
+      HTTP__LISTEN: 0.0.0.0:3000
+      DATABASE__HOST: db
+    depends_on:
+      # The backend runs the DB migrations on start
+      smsgate:
+        condition: service_healthy
+    networks:
+      - smsgate
+
+  smsgate-dashboard:
+    image: ghcr.io/android-sms-gateway/web-dashboard:v0.7.3@sha256:ef6bd1df026676db63e20876cc42eacefbabb526c37f0ab851e51811dc011113  # yamllint disable-line rule:line-length
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3011:3000"
+    env_file:
+      - .env.dashboard
+    environment:
+      HTTP__ADDRESS: 0.0.0.0:3000
+      HTTP__OPENAPI__ENABLED: "false"
+      GATEWAY__URL: http://smsgate:3000/api/3rdparty/v1
+    depends_on:
+      smsgate:
+        condition: service_healthy
+    networks:
+      - app-infra
+
+  telegram-bridge:
+    image: ghcr.io/android-sms-gateway/telegram-bridge:v0.1.0@sha256:1b4ab8d51eb2b85961f28b4c32e6d1a506702255cfa854e05ea48d6498de88cf  # yamllint disable-line rule:line-length
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3012:3000"
+    env_file:
+      - .env.telegram-bridge
+    environment:
+      HTTP__ADDRESS: 0.0.0.0:3000
+      HTTP__OPENAPI__ENABLED: "false"
+      SMSGATE__BASE_URL: http://smsgate:3000/api/3rdparty/v1
+    volumes:
+      # Reply mappings (bbolt); lost with the container without a named volume
+      - telegram-bridge-data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - app-infra
+
+volumes:
+  db:
+  telegram-bridge-data:
+
+networks:
+  smsgate:
+  app-infra:
+    external: true
